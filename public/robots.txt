@@ -1,0 +1,9 @@
+# 卓のページ（/games/:uuid/...）はチャットのログや参加者の名前が載るので巡回させない。
+# 卓一覧（/games）は /games/ に当たらないので巡回できる
+User-agent: *
+Disallow: /games/
+Disallow: /auth/
+Disallow: /api/
+Disallow: /admin-mode
+Disallow: /admin-impersonate
+Disallow: /mypage
