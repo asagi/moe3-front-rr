@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import type { Route } from "./+types/home";
 import { BoardWithInfo } from "~/components/board/BoardWithInfo";
+import { Contact } from "~/components/contact/Contact";
 import { Greeting } from "~/components/greeting/Greeting";
 import { TitleOverlay } from "~/components/title-overlay/TitleOverlay";
 
@@ -50,6 +51,7 @@ export default function Home() {
         </p>
       </div>
       <Greeting />
+      <Contact />
     </>
   );
 }
