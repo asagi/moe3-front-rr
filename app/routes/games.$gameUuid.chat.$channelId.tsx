@@ -35,7 +35,9 @@ import {
   isShownInChannel,
   parseChannelId,
   parseHidden,
+  parseHiddenPowers,
   serializeHidden,
+  serializeHiddenPowers,
   withAssignedPowers,
 } from "~/lib/chat";
 import {
@@ -80,7 +82,7 @@ const OPEN_FILTER_CATEGORIES: LogCategory[] = [
   "personal",
 ];
 
-/** フィルタを変えただけ（?hide= の変化だけ）なら、データを取り直さない */
+/** フィルタを変えただけ（?hide= と ?hidePowers= の変化だけ）なら、データを取り直さない */
 export function shouldRevalidate({
   currentUrl,
   nextUrl,
@@ -91,6 +93,7 @@ export function shouldRevalidate({
     const strip = (url: URL) => {
       const params = new URLSearchParams(url.search);
       params.delete("hide");
+      params.delete("hidePowers");
       params.sort();
       return params.toString();
     };
@@ -350,21 +353,31 @@ export default function GameChatChannel({ loaderData }: Route.ComponentProps) {
   const [searchParams, setSearchParams] = useSearchParams();
   const hiddenParam = filterEnabled ? searchParams.get("hide") : null;
   const hidden = useMemo(() => parseHidden(hiddenParam), [hiddenParam]);
+  // 国ごとの表示（?hidePowers=eg）
+  const hiddenPowersParam = filterEnabled
+    ? searchParams.get("hidePowers")
+    : null;
+  const hiddenPowers = useMemo(
+    () => parseHiddenPowers(hiddenPowersParam),
+    [hiddenPowersParam],
+  );
   const visible = filterEnabled
-    ? filterLog(messages, { pov: null, hidden })
+    ? filterLog(messages, { pov: null, hidden, hiddenPowers })
     : messages;
-  const filtering = OPEN_FILTER_CATEGORIES.some((c) => hidden.has(c));
-  const updateHidden = (next: Set<LogCategory>) =>
+  const filtering =
+    OPEN_FILTER_CATEGORIES.some((c) => hidden.has(c)) || hiddenPowers.size > 0;
+  const updateParam = (key: string, value: string | null) =>
     setSearchParams(
       (prev) => {
         const params = new URLSearchParams(prev);
-        const value = serializeHidden(next);
-        if (value == null) params.delete("hide");
-        else params.set("hide", value);
+        if (value == null) params.delete(key);
+        else params.set(key, value);
         return params;
       },
       { replace: true, preventScrollReset: true },
     );
+  const updateHidden = (next: Set<LogCategory>) =>
+    updateParam("hide", serializeHidden(next));
   // 密談・独り言を押したときに開くチャンネル（今見ているシーズンのまま）。
   // 見ている人がメンバーでないチャンネル（管理人が見る他国の密談・独り言）は開けないので null
   const channelHref = (id: string) => {
@@ -557,6 +570,10 @@ export default function GameChatChannel({ loaderData }: Route.ComponentProps) {
               hidden={hidden}
               categories={OPEN_FILTER_CATEGORIES}
               onHiddenChange={updateHidden}
+              hiddenPowers={hiddenPowers}
+              onHiddenPowersChange={(h) =>
+                updateParam("hidePowers", serializeHiddenPowers(h))
+              }
             />
           )}
         </div>

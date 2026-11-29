@@ -1,5 +1,10 @@
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
-import { type LogCategory, LOG_CATEGORIES } from "~/lib/chat";
+import {
+  type LogCategory,
+  LOG_CATEGORIES,
+  SENDER_FILTER_KEYS,
+  type SenderFilterKey,
+} from "~/lib/chat";
 import { POWERS, POWER_LABELS, type PowerCode } from "~/lib/game";
 import styles from "./ChatLog.module.css";
 
@@ -15,6 +20,10 @@ export interface ChatLogToolbarProps {
   /** 視点を変えたとき。指定しなければ視点変更のボタンを出さない（オープンチャンネル） */
   onPovChange?: (pov: PowerCode | null) => void;
   onHiddenChange: (hidden: Set<LogCategory>) => void;
+  /** 出さない国（発言者の国で隠す） */
+  hiddenPowers?: ReadonlySet<SenderFilterKey>;
+  /** 国の表示・非表示を変えたとき。指定しなければフィルタに国の項目を出さない（開戦前夜・感想戦） */
+  onHiddenPowersChange?: (hidden: Set<SenderFilterKey>) => void;
   /**
    * bar: 卓ヘッダの下に固定するバーとして出す（ログビューアー）。
    * inline: ボタンだけを出す（チャンネル画面の見出しのバーの右端に置く）
@@ -30,6 +39,8 @@ export const ChatLogToolbar = ({
   categories,
   onPovChange,
   onHiddenChange,
+  hiddenPowers,
+  onHiddenPowersChange,
   variant = "bar",
 }: ChatLogToolbarProps) => {
   const [open, setOpen] = useState<"pov" | "filter" | null>(null);
@@ -54,7 +65,9 @@ export const ChatLogToolbar = ({
   }, [open]);
 
   const activePov = povEnabled ? pov : null;
-  const filtering = categories.some((c) => hidden.has(c));
+  const filtering =
+    categories.some((c) => hidden.has(c)) ||
+    (onHiddenPowersChange != null && (hiddenPowers?.size ?? 0) > 0);
   const toggle = (menu: "pov" | "filter") =>
     setOpen((v) => (v === menu ? null : menu));
 
@@ -135,6 +148,28 @@ export const ChatLogToolbar = ({
                 {c.label}
               </label>
             ),
+          )}
+          {onHiddenPowersChange && (
+            <>
+              <hr className={styles.menuDivider} />
+              <div className={styles.menuGrid}>
+                {SENDER_FILTER_KEYS.map((key) => (
+                  <label key={key} className={styles.menuItem}>
+                    <input
+                      type="checkbox"
+                      checked={!hiddenPowers?.has(key)}
+                      onChange={(e) => {
+                        const next = new Set(hiddenPowers);
+                        if (e.target.checked) next.delete(key);
+                        else next.add(key);
+                        onHiddenPowersChange(next);
+                      }}
+                    />
+                    {key === "admin" ? "管理人" : POWER_LABELS[key]}
+                  </label>
+                ))}
+              </div>
+            </>
           )}
         </fieldset>
       )}

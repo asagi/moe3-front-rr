@@ -21,8 +21,10 @@ import {
   filterLog,
   groupChannelId,
   parseHidden,
+  parseHiddenPowers,
   parsePov,
   serializeHidden,
+  serializeHiddenPowers,
   summarizeChannels,
   unreadCandidatesOf,
   withAssignedPowers,
@@ -58,8 +60,8 @@ export function meta({ loaderData }: Route.MetaArgs) {
   return [{ title: `${title} | Diplomacy MOE` }];
 }
 
-/** ログビューアーの視点（?pov=）とフィルタ（?hide=）。画面の中だけで使い、loader には関係ない */
-const VIEWER_PARAMS = ["pov", "hide"];
+/** ログビューアーの視点（?pov=）とフィルタ（?hide= と ?hidePowers=）。画面の中だけで使い、loader には関係ない */
+const VIEWER_PARAMS = ["pov", "hide", "hidePowers"];
 
 /** 視点とフィルタを変えただけなら、データを取り直さない */
 export function shouldRevalidate({
@@ -352,6 +354,15 @@ const ChatLogViewer = ({
   const pov = povEnabled ? parsePov(searchParams.get("pov")) : null;
   const hiddenParam = searchParams.get("hide");
   const hidden = useMemo(() => parseHidden(hiddenParam), [hiddenParam]);
+  // 国ごとの表示（開戦前夜と感想戦は国で発言しないので使わない）
+  const powersFilterEnabled = !data.openOnly;
+  const hiddenPowersParam = powersFilterEnabled
+    ? searchParams.get("hidePowers")
+    : null;
+  const hiddenPowers = useMemo(
+    () => parseHiddenPowers(hiddenPowersParam),
+    [hiddenPowersParam],
+  );
   const categories: LogCategory[] = data.openOnly
     ? ["system", "open"]
     : personalVisible
@@ -369,8 +380,11 @@ const ChatLogViewer = ({
       { replace: true, preventScrollReset: true },
     );
 
-  const visible = filterLog(messages, { pov, hidden });
-  const narrowed = pov != null || categories.some((c) => hidden.has(c));
+  const visible = filterLog(messages, { pov, hidden, hiddenPowers });
+  const narrowed =
+    pov != null ||
+    categories.some((c) => hidden.has(c)) ||
+    hiddenPowers.size > 0;
 
   return (
     <>
@@ -381,6 +395,12 @@ const ChatLogViewer = ({
         categories={categories}
         onPovChange={(p) => updateParam("pov", p)}
         onHiddenChange={(h) => updateParam("hide", serializeHidden(h))}
+        hiddenPowers={hiddenPowers}
+        onHiddenPowersChange={
+          powersFilterEnabled
+            ? (h) => updateParam("hidePowers", serializeHiddenPowers(h))
+            : undefined
+        }
       />
       <div
         className={`${styles.page} ${data.closedPhase ? styles.withPhaseDock : ""}`}

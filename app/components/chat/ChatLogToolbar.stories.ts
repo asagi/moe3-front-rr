@@ -41,7 +41,9 @@ export const HidePersonal: Story = {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: "フィルタ" }));
     await userEvent.click(canvas.getByLabelText("独り言"));
-    await expect(args.onHiddenChange).toHaveBeenCalledWith(new Set(["personal"]));
+    await expect(args.onHiddenChange).toHaveBeenCalledWith(
+      new Set(["personal"]),
+    );
   },
 };
 
@@ -59,6 +61,36 @@ export const InProgress: Story = {
 export const OffGameSeason: Story = {
   args: { povEnabled: false },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByRole("button", { name: "視点変更" })).toBeDisabled();
+    await expect(
+      within(canvasElement).getByRole("button", { name: "視点変更" }),
+    ).toBeDisabled();
+  },
+};
+
+/** フィルタで国ごと（と管理人）に表示・非表示を切り替える（発言者で隠す） */
+export const HidePower: Story = {
+  args: { hiddenPowers: new Set(), onHiddenPowersChange: fn() },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "フィルタ" }));
+    await userEvent.click(canvas.getByRole("checkbox", { name: "ドイツ" }));
+    await expect(args.onHiddenPowersChange).toHaveBeenCalledWith(
+      new Set(["g"]),
+    );
+    // 管理人発言も、国と同じく末尾のチェックで隠せる
+    await userEvent.click(canvas.getByRole("checkbox", { name: "管理人" }));
+    await expect(args.onHiddenPowersChange).toHaveBeenLastCalledWith(
+      new Set(["admin"]),
+    );
+  },
+};
+
+/** 国を隠しているときは、フィルタのボタンを絞り込み中の色にする */
+export const PowerHidden: Story = {
+  args: { hiddenPowers: new Set(["e", "g"]), onHiddenPowersChange: fn() },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByRole("button", { name: "フィルタ" }),
+    ).toHaveAttribute("aria-pressed", "true");
   },
 };

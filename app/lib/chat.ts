@@ -425,16 +425,37 @@ export interface LogFilter {
   pov: PowerCode | null;
   /** 出さない種類 */
   hidden: ReadonlySet<LogCategory>;
+  /** 出さない発言者（国はその国が発言者の発言を、"admin" は管理人発言を隠す。システムメッセージは常に出す） */
+  hiddenPowers?: ReadonlySet<SenderFilterKey>;
 }
+
+/** フィルタで隠せる発言者（7 か国と管理人） */
+export type SenderFilterKey = PowerCode | "admin";
+
+/** フィルタの発言者の並び（国の並び順のあとに管理人） */
+export const SENDER_FILTER_KEYS: SenderFilterKey[] = [...POWER_ORDER, "admin"];
+
+/** URL（?hidePowers=）で管理人を表す文字（国コードと重ならないもの） */
+const ADMIN_FILTER_CHAR = "x";
 
 /** 視点とフィルタで発言を絞る */
 export const filterLog = (
   messages: ChatMessage[],
-  { pov, hidden }: LogFilter,
+  { pov, hidden, hiddenPowers }: LogFilter,
 ) =>
   messages.filter((m) => {
     const category = logCategoryOf(m);
     if (category == null || hidden.has(category)) return false;
+    if (hiddenPowers) {
+      if (m.sender_kind === "admin" && hiddenPowers.has("admin")) return false;
+      if (
+        m.sender_kind === "power" &&
+        m.sender != null &&
+        hiddenPowers.has(m.sender)
+      ) {
+        return false;
+      }
+    }
     return pov == null || couldRead(m, pov);
   });
 
@@ -453,6 +474,28 @@ export const parseHidden = (value: string | null): Set<LogCategory> =>
         LOG_CATEGORIES.some((c) => c.value === v),
       ),
   );
+
+/**
+ * URL の ?hidePowers=egx（隠す国のコードをつないだもの。x は管理人）を読む。知らない値は捨てる
+ */
+export const parseHiddenPowers = (value: string | null): Set<SenderFilterKey> =>
+  new Set(
+    [...(value ?? "")].flatMap((c): SenderFilterKey[] =>
+      c === ADMIN_FILTER_CHAR
+        ? ["admin"]
+        : POWER_ORDER.includes(c as PowerCode)
+          ? [c as PowerCode]
+          : [],
+    ),
+  );
+
+/** ?hidePowers= に入れる値（国の並び順、管理人は最後に x）。何も隠さなければ null */
+export const serializeHiddenPowers = (hidden: ReadonlySet<SenderFilterKey>) => {
+  const list = SENDER_FILTER_KEYS.filter((k) => hidden.has(k)).map((k) =>
+    k === "admin" ? ADMIN_FILTER_CHAR : k,
+  );
+  return list.length > 0 ? list.join("") : null;
+};
 
 /** ?hide= に入れる値（並びはメニューの順）。何も隠さなければ null */
 export const serializeHidden = (hidden: ReadonlySet<LogCategory>) => {
