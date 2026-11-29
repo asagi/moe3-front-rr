@@ -253,7 +253,7 @@ export default function GameOrders({ loaderData }: Route.ComponentProps) {
 
   const showForm = orders != null && orders.needs_action;
 
-  // 地図に描く命令の矢印（締め切られた行軍と撤退の結果）。地図の右上のボタンで消せる
+  // 地図に描く命令の矢印（締め切られた行軍と撤退の結果）。地図の左下のボタンで消せる
   const arrowOrders = useMemo(() => {
     if (!result) return [];
     const closed = (phase: SeasonResult["retreat_phase"]) =>

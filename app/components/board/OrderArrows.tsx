@@ -284,7 +284,7 @@ export interface OrderArrowsOverlayProps extends OrderArrowsProps {
 }
 
 /**
- * 地図に重ねる命令の矢印と、その表示・非表示を切り替えるボタン（地図の右上）。
+ * 地図に重ねる命令の矢印と、その表示・非表示を切り替えるボタン（地図の左下）。
  * 描く命令がなければ何も出さない
  */
 export const OrderArrowsOverlay = ({

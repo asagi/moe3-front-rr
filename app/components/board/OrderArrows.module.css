@@ -7,11 +7,11 @@
   pointer-events: none;
 }
 
-/* 矢印の表示・非表示の切り替え（地図の右上） */
+/* 矢印の表示・非表示の切り替え（地図の左下） */
 .toggle {
   position: absolute;
-  top: 6px;
-  right: 6px;
+  bottom: 6px;
+  left: 6px;
   z-index: 5;
   pointer-events: auto;
   border: 1px solid var(--color-gray-400);
