@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   data,
   redirect,
@@ -7,6 +7,7 @@ import {
   useRevalidator,
 } from "react-router";
 import { BoardWithInfo } from "~/components/board/BoardWithInfo";
+import { OrderArrowsOverlay } from "~/components/board/OrderArrows";
 import { OrderForm, type OrderFormSubmit } from "~/components/orders/OrderForm";
 import { OrderResultList } from "~/components/orders/OrderResultList";
 import { OrderSystemMessage } from "~/components/orders/OrderSystemMessage";
@@ -252,6 +253,15 @@ export default function GameOrders({ loaderData }: Route.ComponentProps) {
 
   const showForm = orders != null && orders.needs_action;
 
+  // 地図に描く命令の矢印（締め切られた行軍と撤退の結果）。地図の右上のボタンで消せる
+  const arrowOrders = useMemo(() => {
+    if (!result) return [];
+    const closed = (phase: SeasonResult["retreat_phase"]) =>
+      phase?.status === "closed" ? phase.orders : [];
+    return [...closed(result.main_phase), ...closed(result.retreat_phase)];
+  }, [result]);
+  const [arrowsVisible, setArrowsVisible] = useState(true);
+
   // 地図で押した地域の情報カードに、命令を出せる自国ユニットがいれば「命令を変更」を出す。
   // 押すとカードを閉じ、そのユニットの命令フォームを開いてそこまで画面を動かす
   const [openLocation, setOpenLocation] = useState<string | null>(null);
@@ -301,6 +311,13 @@ export default function GameOrders({ loaderData }: Route.ComponentProps) {
           territories: board.territories,
         }}
         renderActions={mapActions}
+        overlay={
+          <OrderArrowsOverlay
+            orders={arrowOrders}
+            visible={arrowsVisible}
+            onVisibleChange={setArrowsVisible}
+          />
+        }
       />
 
       {systemMessage && <OrderSystemMessage message={systemMessage} />}

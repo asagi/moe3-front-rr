@@ -16,6 +16,8 @@ export interface BoardWithInfoProps {
    * @param close カードを閉じる
    */
   renderActions?: (code: string, close: () => void) => ReactNode;
+  /** 地図に重ねるもの（命令の矢印など） */
+  overlay?: ReactNode;
 }
 
 /**
@@ -23,7 +25,11 @@ export interface BoardWithInfoProps {
  * 下のコンテンツは押し下げず、カードを上に重ねる。
  * カードの「閉じる」、地図とカード以外を押す、Esc のどれかで閉じる
  */
-export const BoardWithInfo = ({ boardData, renderActions }: BoardWithInfoProps) => {
+export const BoardWithInfo = ({
+  boardData,
+  renderActions,
+  overlay,
+}: BoardWithInfoProps) => {
   const [selected, setSelected] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const close = () => setSelected(null);
@@ -44,8 +50,10 @@ export const BoardWithInfo = ({ boardData, renderActions }: BoardWithInfoProps) 
     };
   }, [selected]);
 
-  const units = (boardData?.units ?? boardDefaults.initialUnits) as ProvinceInfoUnit[];
-  const territories = (boardData?.territories ?? boardDefaults.initialTerritories) as {
+  const units = (boardData?.units ??
+    boardDefaults.initialUnits) as ProvinceInfoUnit[];
+  const territories = (boardData?.territories ??
+    boardDefaults.initialTerritories) as {
     power: PowerCode;
     code: string;
   }[];
@@ -53,12 +61,19 @@ export const BoardWithInfo = ({ boardData, renderActions }: BoardWithInfoProps) 
 
   return (
     <div ref={rootRef} className={styles.anchor}>
-      <Board boardData={boardData} onProvinceSelect={setSelected} selectedCode={selected} />
+      <Board
+        boardData={boardData}
+        onProvinceSelect={setSelected}
+        selectedCode={selected}
+        overlay={overlay}
+      />
       {province && (
         <div className={styles.overlay}>
           <ProvinceInfo
             province={province}
-            owner={territories.find((t) => t.code === province.code)?.power ?? null}
+            owner={
+              territories.find((t) => t.code === province.code)?.power ?? null
+            }
             units={units.filter((u) => baseCode(u.location) === province.code)}
             onClose={close}
             actions={renderActions?.(province.code, close)}

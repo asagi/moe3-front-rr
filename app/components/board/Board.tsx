@@ -51,7 +51,9 @@ const provinceProps = (
 ) => {
   const selected = selectedCode === prov.code;
   // 選んでいる地域は、地域の塗りではなくユニットの位置に重ねる〇で示す（loadSelection）
-  const classes = [className, onSelect ? styles.selectable : ""].filter(Boolean).join(" ");
+  const classes = [className, onSelect ? styles.selectable : ""]
+    .filter(Boolean)
+    .join(" ");
   if (!onSelect) return { className: classes };
   return {
     className: classes,
@@ -185,6 +187,7 @@ export default function Board({
   boardData,
   onProvinceSelect,
   selectedCode,
+  overlay,
 }: BoardProps): JSX.Element {
   const data = mergeBoardData(boardDefaults, boardData);
   const interaction = { onSelect: onProvinceSelect, selectedCode };
@@ -218,6 +221,9 @@ export default function Board({
         <svg className={styles.frame}>
           <use xlinkHref="#board-frame"></use>
         </svg>
+
+        {/* 命令の矢印など（地域の上・ユニットの下） */}
+        {overlay}
 
         {/* supply centers */}
         <div className={styles["supply-centers"]}>{SupplyCenters}</div>
