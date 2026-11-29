@@ -300,7 +300,6 @@
   border-color: #314354;
   background-color: #647687;
   color: #fff;
-  font-weight: 600;
 }
 
 .bubbleLink:hover .bubble.personal {
@@ -457,12 +456,10 @@
   border-color: #314354;
   background-color: #647687;
   color: #fff;
-  font-weight: 600;
 }
 
 .composer[data-channel="personal"] textarea::placeholder {
   color: #d3dae2;
-  font-weight: 400;
 }
 
 /* 書き込めないときは、どのチャンネルでもグレーにする */
