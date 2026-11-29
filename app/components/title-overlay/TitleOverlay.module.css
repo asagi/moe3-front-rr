@@ -5,7 +5,8 @@
   inset: 0;
   justify-content: center;
   align-items: center;
-  z-index: 30;
+  /* サイトヘッダ（z-index 30）より下、地図より上 */
+  z-index: 10;
   cursor: pointer;
   background-color: rgb(255 255 255 / 0.45);
 }
