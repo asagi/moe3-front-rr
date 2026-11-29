@@ -54,7 +54,14 @@ export type SystemNotice =
         | "progress_consensus_reached";
       params: Record<string, never>;
     }
-  | { type: "start_season"; params: { season: string } }
+  | {
+      type: "start_season";
+      /**
+       * next_update_at は、そのメインフェイズが始まった時点の締め切り（JST、"YYYY-MM-DD HH:mm"）。
+       * サーバーが記録するようになる前のメッセージにはない
+       */
+      params: { season: string; next_update_at?: string | null };
+    }
   | {
       type:
         | "solo"

@@ -155,6 +155,10 @@ export const Notices: Story = {
     await expect(
       canvas.getByText("1901 年秋 メインフェイズ開始"),
     ).toBeInTheDocument();
+    // メインフェイズ開始の帯の下に、そのフェイズの締め切りを出す
+    await expect(
+      canvas.getByText("次回更新 11 月 27 日 (金) 23:00"),
+    ).toBeInTheDocument();
     await expect(
       canvas.getByText("が制覇を達成しました。お疲れさまでした"),
     ).toBeInTheDocument();

@@ -154,7 +154,10 @@ export const noticeMessages: ChatMessage[] = [
     turn: "1901f",
     context: "1901 年秋 のメインフェイズが開始されました。",
     created_at: "2026-11-26 09:00",
-    notice: { type: "start_season", params: { season: "1901f" } },
+    notice: {
+      type: "start_season",
+      params: { season: "1901f", next_update_at: "2026-11-27 23:00" },
+    },
   }),
   message({
     sender_kind: "system",

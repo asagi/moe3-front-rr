@@ -1,7 +1,11 @@
 import { useId, useState } from "react";
 import { PowerImage } from "~/components/power-image/PowerImage";
 import type { ChatMessage } from "~/lib/chat";
-import { type GameRegulation, POWER_LABELS } from "~/lib/game";
+import {
+  type GameRegulation,
+  POWER_LABELS,
+  formatMonthDayJa,
+} from "~/lib/game";
 import {
   type NoticeSegment,
   isMilestone,
@@ -74,6 +78,7 @@ export const SystemNoticeItem = ({
         </p>
         <span className={styles.milestoneLine} aria-hidden="true" />
       </div>
+      <NextUpdate message={message} />
     </li>
   ) : (
     <li className={styles.row} data-variant={variant}>
@@ -83,6 +88,19 @@ export const SystemNoticeItem = ({
       <Time value={message.created_at} />
     </li>
   );
+
+/** メインフェイズ開始の帯の下に出す、そのフェイズの締め切り（記録がなければ出さない） */
+const NextUpdate = ({ message }: { message: ChatMessage }) => {
+  const notice = message.notice;
+  if (notice?.type !== "start_season" || !notice.params.next_update_at)
+    return null;
+  const [date, time = ""] = notice.params.next_update_at.split(" ");
+  return (
+    <p className={styles.milestoneNote}>
+      次回更新 {formatMonthDayJa(date)} {time}
+    </p>
+  );
+};
 
 /** 続いた盤面編集の通知を 1 行にまとめたもの。押すと中身を開く */
 export const BoardEditGroup = ({

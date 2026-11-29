@@ -90,6 +90,13 @@
   overflow-wrap: anywhere;
 }
 
+/* メインフェイズ開始の帯の下の、次回更新日時 */
+.milestoneNote {
+  color: var(--color-gray-600);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
 /* ---- 盤面編集のまとめ ---- */
 
 .group {
