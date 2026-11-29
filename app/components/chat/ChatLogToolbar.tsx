@@ -108,8 +108,16 @@ export const ChatLogToolbar = ({
       </ToolButton>
 
       {open === "pov" && onPovChange && (
-        <fieldset id={panelId} className={styles.menu}>
-          <legend className={styles.menuTitle}>視点</legend>
+        // iOS の Safari では fieldset の legend が枠の外にずれて描かれるので、div と見出しで組む
+        <div
+          id={panelId}
+          className={styles.menu}
+          role="group"
+          aria-labelledby={`${panelId}-title`}
+        >
+          <p id={`${panelId}-title`} className={styles.menuTitle}>
+            視点
+          </p>
           <p className={styles.menuNote}>
             選んだ国が進行中に読めなかった発言を隠します
           </p>
@@ -127,11 +135,18 @@ export const ChatLogToolbar = ({
               {p.label}
             </label>
           ))}
-        </fieldset>
+        </div>
       )}
       {open === "filter" && (
-        <fieldset id={panelId} className={styles.menu}>
-          <legend className={styles.menuTitle}>表示する発言</legend>
+        <div
+          id={panelId}
+          className={styles.menu}
+          role="group"
+          aria-labelledby={`${panelId}-title`}
+        >
+          <p id={`${panelId}-title`} className={styles.menuTitle}>
+            表示する発言
+          </p>
           {LOG_CATEGORIES.filter((c) => categories.includes(c.value)).map(
             (c) => (
               <label key={c.value} className={styles.menuItem}>
@@ -171,7 +186,7 @@ export const ChatLogToolbar = ({
               </div>
             </>
           )}
-        </fieldset>
+        </div>
       )}
     </div>
   );

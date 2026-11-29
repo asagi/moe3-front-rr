@@ -105,7 +105,6 @@
 }
 
 .menuTitle {
-  float: left;
   padding: 0 4px 4px;
   width: 100%;
   font-weight: 600;
@@ -113,7 +112,6 @@
 }
 
 .menuNote {
-  clear: both;
   padding: 0 4px 4px;
   color: var(--color-gray-500);
   font-size: 11px;
@@ -121,7 +119,6 @@
 
 /* フィルタの種類と発言者（国・管理人）の区切り */
 .menuDivider {
-  clear: both;
   margin: 6px 0;
   border: 0;
   border-top: 1px solid var(--color-gray-200);
@@ -130,7 +127,6 @@
 /* 発言者（国・管理人）のチェックは 2 列に並べて、メニューが縦に長くなりすぎないようにする */
 .menuGrid {
   display: grid;
-  clear: both;
   grid-template-columns: 1fr 1fr;
   column-gap: 4px;
 }
@@ -141,7 +137,6 @@
 
 .menuItem {
   display: flex;
-  clear: both;
   align-items: center;
   gap: 8px;
   cursor: pointer;
