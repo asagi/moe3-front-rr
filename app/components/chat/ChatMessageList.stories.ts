@@ -63,6 +63,24 @@ export const Open: Story = {
   },
 };
 
+/**
+ * 管理人の視点のオープンチャンネル。サーバーが伏せずに返すので、密談は全文、全員の独り言も混ぜる。
+ * 管理人はどのチャンネルのメンバーでもないので、吹き出しはリンクにしない
+ */
+export const OpenAsAdmin: Story = {
+  args: {
+    messages: channelMessages(springMessages, "open", "all"),
+    self: { power: null, username: "admin" },
+    channelHref: () => null,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("ベルギーは秋に取る。")).toBeInTheDocument();
+    await expect(canvas.getByText("ドイツ（独り言）")).toBeInTheDocument();
+    await expect(canvas.queryByRole("link")).not.toBeInTheDocument();
+  },
+};
+
 /** 英仏独のチャンネル（改行を含む発言） */
 export const Group: Story = {
   args: { messages: channelMessages(springMessages, "efg") },

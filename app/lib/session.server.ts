@@ -44,12 +44,16 @@ export const getApiAuth = (session: Session<SessionData>): ApiAuth | null => {
   const accessToken = session.get("accessToken");
   if (!accessToken) return null;
   const adminMode = isAdminModeSession(session);
+  const thirdParty = !!session.get("viewAsThirdParty");
+  const impersonateUsername =
+    adminMode && !thirdParty
+      ? (session.get("impersonateUsername") ?? null)
+      : null;
   return {
     accessToken,
-    impersonateUsername:
-      adminMode && !session.get("viewAsThirdParty")
-        ? (session.get("impersonateUsername") ?? null)
-        : null,
+    impersonateUsername,
+    // 管理者モード中で「管理人」の視点（視点変更も第三者表示もなし）なら、発言を伏せずに受け取る
+    adminViewAll: adminMode && !thirdParty && !impersonateUsername,
   };
 };
 

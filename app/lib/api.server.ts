@@ -45,6 +45,11 @@ export interface ApiAuth {
   accessToken: string;
   /** 管理者が「視点変更」で成り代わるユーザーの Discord ユーザー名。未設定なら本人として呼ぶ */
   impersonateUsername?: string | null;
+  /**
+   * 管理者として、進行中の卓の発言を伏せずにすべて受け取るか（X-Admin-View: all）。
+   * 管理者モード中で「管理人」の視点のときだけ true。視点変更と同時には使わない
+   */
+  adminViewAll?: boolean;
 }
 
 /** 成り代わり先の指定が不正なときに API が返すエラーコード */
@@ -57,12 +62,19 @@ export const IMPERSONATE_ERROR_CODES = [
 export const isImpersonateError = (e: unknown): e is ApiError =>
   e instanceof ApiError && IMPERSONATE_ERROR_CODES.includes(e.code);
 
-const authHeaders = ({ accessToken, impersonateUsername }: ApiAuth) => {
+const authHeaders = ({
+  accessToken,
+  impersonateUsername,
+  adminViewAll,
+}: ApiAuth) => {
   const headers: Record<string, string> = {
     Authorization: `Bearer ${accessToken}`,
   };
-  if (impersonateUsername)
+  if (impersonateUsername) {
     headers["X-Impersonate-User-Name"] = impersonateUsername;
+  } else if (adminViewAll) {
+    headers["X-Admin-View"] = "all";
+  }
   return headers;
 };
 

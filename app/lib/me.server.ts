@@ -86,7 +86,8 @@ const loadMeWithAuth = async (
       const me = await getMe(auth);
       return { kind: "ok", me, self: me, auth, impersonateError: null };
     }
-    const ownAuth = { ...auth, impersonateUsername: null };
+    // 視点変更が不正なときは本人に戻す（管理者モード中なので、発言は伏せずに受け取る）
+    const ownAuth = { ...auth, impersonateUsername: null, adminViewAll: true };
     // HTTP ヘッダに載せられない文字（日本語や空白など）を含むユーザー名は、API を呼ばずに本人として表示する。
     // そのまま送ると fetch が例外を投げ、毎回ログアウトした表示になってしまう
     if (!isValidImpersonateUsername(auth.impersonateUsername)) {

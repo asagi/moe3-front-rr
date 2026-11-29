@@ -174,14 +174,20 @@ export const channelIdOf = (message: ChatMessage): string | null => {
 };
 
 /**
+ * オープンチャンネルに混ぜる独り言の範囲。
+ * 国コードならその国の独り言だけ、"all" ならすべての国の独り言（管理人の視点）、null なら混ぜない
+ */
+export type PersonalScope = PowerCode | "all" | null;
+
+/**
  * チャンネル画面に出すメッセージか。
  * オープンチャンネルには、そのシーズンの密談（関与していない密談はサーバーが masked で返す）と、
- * 見ている人の担当国（myPower）の独り言も混ぜて出す
+ * personal の範囲の独り言も混ぜて出す
  */
 export const isShownInChannel = (
   message: ChatMessage,
   channelId: string,
-  myPower: PowerCode | null = null,
+  personal: PersonalScope = null,
 ) => {
   if (channelIdOf(message) === channelId) return true;
   if (channelId !== OPEN_CHANNEL_ID) return false;
@@ -189,7 +195,9 @@ export const isShownInChannel = (
     case "private":
       return true;
     case "personal":
-      return myPower != null && message.sender === myPower;
+      return (
+        personal === "all" || (personal != null && message.sender === personal)
+      );
     default:
       return false;
   }
@@ -199,8 +207,8 @@ export const isShownInChannel = (
 export const channelMessages = (
   messages: ChatMessage[],
   channelId: string,
-  myPower: PowerCode | null = null,
-) => messages.filter((m) => isShownInChannel(m, channelId, myPower));
+  personal: PersonalScope = null,
+) => messages.filter((m) => isShownInChannel(m, channelId, personal));
 
 /** チャンネル一覧の 1 行 */
 export interface ChannelSummary {

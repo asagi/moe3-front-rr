@@ -85,6 +85,12 @@ export function shouldRevalidate({
   return defaultShouldRevalidate;
 }
 
+/** 管理人の視点（管理者モード中で視点変更も第三者表示もなし）で、発言をすべて受け取っているか */
+const adminViewAll = (context: Route.LoaderArgs["context"]) => {
+  const state = context.get(meContext);
+  return state.kind === "ok" && !!state.auth.adminViewAll;
+};
+
 /**
  * ログビューアーで自分の発言を見分けるための、見ている人。
  * 卓の参加者（視点変更中は切り替え先）だけ。終了した卓でも参加者なら返す
@@ -140,9 +146,11 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       povEnabled: !isOffGameSeason(season),
       // 進行中の卓の独り言は本人にしか見えない（ほかの人にはサーバーが返さない）ので、
       // 第三者にはフィルタにも出さない
+      // 管理人の視点（管理者モード中で視点変更なし）なら、サーバーが独り言もすべて返す
       personalVisible:
         game.status !== "in_progress" ||
-        (viewer.kind === "channels" && viewer.power != null),
+        (viewer.kind === "channels" && viewer.power != null) ||
+        adminViewAll(context),
       // 開戦前夜と感想戦はオープンチャンネルだけなので、フィルタも全体向けの発言だけにする
       openOnly: isOffGameSeason(season),
       live,

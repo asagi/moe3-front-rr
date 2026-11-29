@@ -35,9 +35,9 @@ export interface ChatMessageListProps {
   /**
    * オープンチャンネルに密談を混ぜて出すときの、グループチャンネルの URL。
    * 指定すると、密談に宛先を出して青系の吹き出しに、自分の独り言は暗いグレーの吹き出しにし、
-   * 本文が読める密談と独り言はそのチャンネルへのリンクにする
+   * 本文が読める密談と独り言はそのチャンネルへのリンクにする（null を返したチャンネルはリンクにしない）
    */
-  channelHref?: (channelId: string) => string;
+  channelHref?: (channelId: string) => string | null;
   /** 何も出すものがないときの文言 */
   emptyText?: string;
 }
@@ -134,7 +134,7 @@ const MessageItem = ({
   faceType: GameRegulation["face_type"];
   self: ChatSelf;
   continued: boolean;
-  channelHref?: (channelId: string) => string;
+  channelHref?: (channelId: string) => string | null;
 }) => {
   const time = (
     <time className={styles.time} dateTime={m.created_at}>
@@ -171,8 +171,10 @@ const MessageItem = ({
         <BubbleText message={m} />
       </p>
     );
-    return groupId && channelHref ? (
-      <Link to={channelHref(groupId)} className={styles.bubbleLink}>
+    // 見ている人がメンバーでないチャンネル（管理人が見る他国の密談・独り言）は、リンクにしない
+    const href = groupId && channelHref ? channelHref(groupId) : null;
+    return href ? (
+      <Link to={href} className={styles.bubbleLink}>
         {content}
         <span className="sr-only">
           {mixedPersonal ? "（独り言を開く）" : "（グループチャンネルを開く）"}
@@ -215,7 +217,12 @@ const MessageItem = ({
       </li>
     );
   }
-  const label = mixedPrivate ? `${name} to: ${recipientsLabel(m)}` : name;
+  // 名前の行（密談は宛先、管理人が見る他国の独り言は「（独り言）」を付ける）
+  const label = mixedPrivate
+    ? `${name} to: ${recipientsLabel(m)}`
+    : mixedPersonal
+      ? `${name}（独り言）`
+      : name;
   const classes = [
     styles.message,
     m.kind === "masked" ? styles.masked : "",

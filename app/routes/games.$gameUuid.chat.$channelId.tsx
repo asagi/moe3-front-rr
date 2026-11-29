@@ -23,6 +23,7 @@ import {
   type Channel,
   type LogCategory,
   OPEN_CHANNEL_ID,
+  type PersonalScope,
   appendMessage,
   assignedPowersOf,
   channelIdOf,
@@ -222,6 +223,9 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
     ? await loadSeasonMessages(context, game, season)
     : [];
   const postAs = resolvePostAs(game, viewer, channel, season);
+  const personalScope: PersonalScope = viewer.canPostAsAdmin
+    ? "all"
+    : viewer.power;
   return {
     gameUuid: game.game_uuid,
     faceType: game.regulation.face_type,
@@ -253,7 +257,9 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
     assignedPowers: assignedPowersOf(game.players),
     sender: composerSender(game, viewer, postAs.ok && postAs.asAdmin, state.me),
     disabledReason: postAs.ok ? undefined : postAs.reason,
-    messages: channelMessages(messages, channel.id, viewer.power),
+    // オープンチャンネルに混ぜる独り言（管理人の視点ならすべての国、参加者なら自国だけ）
+    personalScope,
+    messages: channelMessages(messages, channel.id, personalScope),
     // SSE で最初に送り直してもらう起点
     streamAfter: messages.at(-1)?.message_uuid ?? null,
     streamKey: streamConnectionKey(viewer),
@@ -359,9 +365,18 @@ export default function GameChatChannel({ loaderData }: Route.ComponentProps) {
       },
       { replace: true, preventScrollReset: true },
     );
-  // 密談を押したときに開くグループチャンネル（今見ているシーズンのまま）
-  const channelHref = (id: string) =>
-    chatPath(gameUuid, loaderData.seasonParam, id);
+  // 密談・独り言を押したときに開くチャンネル（今見ているシーズンのまま）。
+  // 見ている人がメンバーでないチャンネル（管理人が見る他国の密談・独り言）は開けないので null
+  const channelHref = (id: string) => {
+    const target = parseChannelId(id);
+    const member =
+      self.power != null &&
+      target != null &&
+      (target.kind === "personal"
+        ? target.power === self.power
+        : target.kind === "group" && target.members.includes(self.power));
+    return member ? chatPath(gameUuid, loaderData.seasonParam, id) : null;
+  };
 
   // 開いているチャンネルは、表示した発言まで既読にする（未読の数とタブバーの印に使う）。
   // オープンチャンネルに混ぜた密談は、そのグループチャンネルを開くまで既読にしない
@@ -447,7 +462,10 @@ export default function GameChatChannel({ loaderData }: Route.ComponentProps) {
     },
     {
       onMessage: (m) => {
-        if (m.turn === season && isShownInChannel(m, channelId, self.power)) {
+        if (
+          m.turn === season &&
+          isShownInChannel(m, channelId, loaderData.personalScope)
+        ) {
           setMessages((list) =>
             withAssignedPowers(
               appendMessage(list, m),
