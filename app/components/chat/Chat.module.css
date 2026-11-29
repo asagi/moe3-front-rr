@@ -99,6 +99,38 @@
   background-color: var(--color-gray-50, #f9fafb);
 }
 
+/*
+ * チャンネルの種類ごとの色（それぞれの発言の吹き出しの色に寄せる）。
+ * オープンは白、密談（グループ）は青系、独り言は暗いグレー地に白字
+ */
+.channel[data-kind="open"] {
+  border-color: var(--color-gray-700);
+}
+
+.channel[data-kind="group"] {
+  border-color: #6c8ebf;
+  background-color: #dae8fc;
+}
+
+.channel[data-kind="group"]:hover {
+  background-color: #c6dbf9;
+}
+
+.channel[data-kind="personal"] {
+  border-color: #314354;
+  background-color: #647687;
+  color: #fff;
+}
+
+.channel[data-kind="personal"]:hover {
+  background-color: #56687a;
+}
+
+.channel[data-kind="personal"] .channelPreview,
+.channel[data-kind="personal"] .time {
+  color: #e5e9ee;
+}
+
 .channel:focus-visible {
   outline: 2px solid var(--color-brand);
   outline-offset: 2px;

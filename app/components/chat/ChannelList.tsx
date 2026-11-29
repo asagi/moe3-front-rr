@@ -28,17 +28,31 @@ export const ChannelList = ({
       const name = channelName(channel, myPower);
       return (
         <li key={channel.id}>
-          <Link to={channelHref(channel.id)} className={styles.channel}>
+          <Link
+            to={channelHref(channel.id)}
+            className={styles.channel}
+            // チャンネルの種類ごとに、その発言の吹き出しの色に寄せる
+            data-kind={channel.kind}
+          >
             <span className={styles.channelIcons} aria-hidden="true">
               {channel.kind === "open" ? (
                 <span className={styles.openIcon}>全体</span>
               ) : channel.kind === "personal" ? (
-                <PowerImage faceType={faceType} code={channel.power} size={40} />
+                <PowerImage
+                  faceType={faceType}
+                  code={channel.power}
+                  size={40}
+                />
               ) : (
                 channel.members
                   .filter((c) => c !== myPower)
                   .map((c) => (
-                    <PowerImage key={c} faceType={faceType} code={c} size={24} />
+                    <PowerImage
+                      key={c}
+                      faceType={faceType}
+                      code={c}
+                      size={24}
+                    />
                   ))
               )}
             </span>
