@@ -233,6 +233,8 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
     // URL でシーズンを指定しているか（指定がなければ、読み直すと最新のシーズンになる）
     seasonFixed: seasonParam != null,
     channelId: channel.id,
+    // 入力欄の色をチャンネルの発言の色に寄せる
+    channelKind: channel.kind,
     channelName: channelName(channel, viewer.power),
     // グループチャンネルの見出しは、自国以外のメンバーの国の画像で出す（滅亡した国は白黒）
     headerPowers:
@@ -558,6 +560,7 @@ export default function GameChatChannel({ loaderData }: Route.ComponentProps) {
             // チャンネルを移ったら書きかけを持ち越さない（密談の下書きをオープンに出さないため）
             key={channelId}
             sender={sender}
+            channelKind={loaderData.channelKind}
             disabledReason={
               closedPhase
                 ? `${closedPhase}のあいだは書き込めません`

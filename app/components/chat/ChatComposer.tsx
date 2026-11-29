@@ -37,6 +37,11 @@ export interface ChatComposerProps {
   onDraftChange?: (hasDraft: boolean) => void;
   /** 入力欄の上に出すお知らせ（新しいシーズンが始まったときなど） */
   notice?: ReactNode;
+  /**
+   * どのチャンネルの入力欄か。入力欄の色をそのチャンネルの発言の色に寄せる
+   * （オープンは白、密談は青系、独り言は暗いグレー）。オープンでは全員に公開される旨の注意も出す
+   */
+  channelKind?: "open" | "group" | "personal";
 }
 
 /** 発言の送信フォーム（画面下に固定して使う入力欄） */
@@ -49,6 +54,7 @@ export const ChatComposer = ({
   onSend,
   onDraftChange,
   notice,
+  channelKind = "open",
 }: ChatComposerProps) => {
   const id = useId();
   const [text, setText] = useState("");
@@ -66,6 +72,7 @@ export const ChatComposer = ({
   return (
     <form
       className={styles.composer}
+      data-channel={channelKind}
       onSubmit={(e) => {
         e.preventDefault();
         send();
@@ -75,7 +82,15 @@ export const ChatComposer = ({
       {notice && <div className={styles.composerNotice}>{notice}</div>}
       {(error || tooLong) && (
         <p className={styles.composerError} role="alert">
-          {tooLong ? `${MAX_MESSAGE_LENGTH} 文字までです（${text.length} 文字）` : error}
+          {tooLong
+            ? `${MAX_MESSAGE_LENGTH} 文字までです（${text.length} 文字）`
+            : error}
+        </p>
+      )}
+      {/* 密談や独り言のつもりでの誤爆を防ぐ（管理人発言は全員向けと分かっているので出さない） */}
+      {channelKind === "open" && !disabled && sender.kind !== "admin" && (
+        <p className={styles.composerWarning}>
+          この発言はただちに全員に公開されます。
         </p>
       )}
       <div className={styles.composerRow}>
@@ -132,7 +147,11 @@ const SenderIcon = ({ sender }: { sender: ChatComposerSender }) => {
     case "user":
       return (
         <span title={title}>
-          <UserAvatar name={sender.name} avatarUrl={sender.avatarUrl} size={40} />
+          <UserAvatar
+            name={sender.name}
+            avatarUrl={sender.avatarUrl}
+            size={40}
+          />
         </span>
       );
     case "power":

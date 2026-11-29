@@ -399,9 +399,53 @@
   field-sizing: content;
 }
 
+/*
+ * チャンネルごとの入力欄の色（そのチャンネルの発言の吹き出しの色に寄せる）。
+ * オープンは自分の発言と同じ白地に青紫の枠、密談は青系、独り言は暗いグレー地に白字。
+ * バー全体もうっすらその色にする
+ */
+.composer[data-channel="open"] textarea {
+  border-color: #6c7bd9;
+}
+
+.composerDock:has(.composer[data-channel="group"]) {
+  background-color: #eef4fd;
+}
+
+.composer[data-channel="group"] textarea {
+  border-color: #6c8ebf;
+  background-color: #dae8fc;
+}
+
+.composerDock:has(.composer[data-channel="personal"]) {
+  background-color: #e3e7ec;
+}
+
+.composer[data-channel="personal"] textarea {
+  border-color: #314354;
+  background-color: #647687;
+  color: #fff;
+  font-weight: 600;
+}
+
+.composer[data-channel="personal"] textarea::placeholder {
+  color: #d3dae2;
+  font-weight: 400;
+}
+
+/* 書き込めないときは、どのチャンネルでもグレーにする */
 .composer textarea:disabled,
 .composer textarea:read-only {
+  border-color: var(--color-gray-300);
   background-color: var(--color-gray-100);
+  color: var(--color-gray-700);
+}
+
+/* オープンチャンネルの、全員に公開される旨の注意（誤爆防止） */
+.composerWarning {
+  margin-bottom: 4px;
+  color: #b91c1c;
+  font-size: 11px;
 }
 
 .sendButton {
