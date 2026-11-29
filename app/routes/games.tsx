@@ -3,10 +3,15 @@ import { Link } from "react-router";
 import { GameList } from "~/components/game-list/GameList";
 import { listGames } from "~/lib/api.server";
 import { meContext } from "~/lib/me.server";
+import { shareCardMeta } from "~/lib/site";
 import type { Route } from "./+types/games";
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "稼働中の卓 | Diplomacy MOE" }];
+  return [
+    { title: "稼働中の卓 | Diplomacy MOE" },
+    // X・Discord などにリンクを貼ったときのカード
+    ...shareCardMeta({ title: "稼働中の卓 | Diplomacy MOE", path: "/games" }),
+  ];
 }
 
 /** 1 ページの件数 */

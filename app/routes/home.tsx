@@ -5,6 +5,7 @@ import { BoardWithInfo } from "~/components/board/BoardWithInfo";
 import { Contact } from "~/components/contact/Contact";
 import { Greeting } from "~/components/greeting/Greeting";
 import { TitleOverlay } from "~/components/title-overlay/TitleOverlay";
+import { SITE_DESCRIPTION, SITE_NAME, shareCardMeta } from "~/lib/site";
 
 /** タイトルの書体（Playfair Display）。トップページでだけ使う */
 export const links: Route.LinksFunction = () => [
@@ -16,11 +17,10 @@ export const links: Route.LinksFunction = () => [
 
 export function meta({}: Route.MetaArgs) {
   return [
-    { title: "Diplomacy MOE" },
-    {
-      name: "description",
-      content: "ボードゲーム「ディプロマシー」をオンラインで遊べるサイト",
-    },
+    { title: SITE_NAME },
+    { name: "description", content: SITE_DESCRIPTION },
+    // X・Discord などにリンクを貼ったときのカード
+    ...shareCardMeta({ title: SITE_NAME, path: "/" }),
   ];
 }
 
