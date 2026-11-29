@@ -100,7 +100,8 @@
   border-radius: 8px;
   background-color: #fff;
   padding: 8px;
-  min-width: 13rem;
+  /* 国のチェックを 2 列に並べても「オーストリア」が折り返さない幅 */
+  min-width: 16rem;
 }
 
 .menuTitle {
@@ -132,6 +133,10 @@
   clear: both;
   grid-template-columns: 1fr 1fr;
   column-gap: 4px;
+}
+
+.menuGrid .menuItem {
+  white-space: nowrap;
 }
 
 .menuItem {
