@@ -41,6 +41,22 @@
   color: var(--color-gray-700);
 }
 
+/* 狭い画面では、6 つのボタンとシーズン名が収まるようボタンを詰める */
+@media (width < 420px) {
+  .withSeasonNav {
+    gap: 4px;
+    padding-inline: 4px;
+  }
+
+  .seasonNav {
+    gap: 0;
+  }
+
+  .seasonNavButton {
+    width: 28px;
+  }
+}
+
 a.seasonNavButton:hover {
   background-color: var(--color-gray-100);
 }

@@ -40,7 +40,7 @@ import { useMessageStream } from "~/lib/use-message-stream";
 import type { GameRouteHandle } from "./games.$gameUuid";
 import type { Route } from "./+types/games.$gameUuid.orders";
 
-export const handle: GameRouteHandle = { gameTitle: "命令", seasonal: true };
+export const handle: GameRouteHandle = { gameTitle: "命令", seasonal: "orders" };
 
 export function meta({}: Route.MetaArgs) {
   return [{ title: "命令 | Diplomacy MOE" }];

@@ -1,24 +1,18 @@
 import { Link } from "react-router";
+import type { SeasonNav } from "~/lib/season-nav";
 import styles from "./GameNav.module.css";
 
-/** 前後のシーズンへのリンク先。そのシーズンがない（今いる）ときは null でグレーアウトする */
-export interface SeasonNav {
-  /** 開戦前夜 */
-  first: string | null;
-  /** 直前のシーズン */
-  prev: string | null;
-  /** 直後のシーズン */
-  next: string | null;
-  /** 最新のシーズン */
-  latest: string | null;
-}
+export type { SeasonNav };
 
 export interface GameHeaderProps {
   /** 卓番号（"#001"）。採番前は null */
   numberLabel: string | null;
   /** ページ名やシーズン（「卓情報」「1901 年春」など） */
   title: string;
-  /** 指定すると、タイトルの左右にシーズンを切り替えるボタンを出す（カレンダー・チャット・命令） */
+  /**
+   * 指定すると、タイトルの左右にシーズンを切り替えるボタンを出す（カレンダー・チャット・命令）。
+   * prevStep / nextStep があれば、外交と命令を交互にたどる < > も出す
+   */
   seasonNav?: SeasonNav;
   /** タイトルに添えるフェイズ名（「撤退フェイズ」など。現在のシーズンを見ているときだけ） */
   phase?: string | null;
@@ -41,32 +35,52 @@ export const GameHeader = ({ numberLabel, title, seasonNav, phase }: GameHeaderP
   if (!seasonNav) return <div className={styles.header}>{heading}</div>;
   return (
     <div className={`${styles.header} ${styles.withSeasonNav}`}>
-      <nav className={styles.seasonNav} aria-label="前のシーズン">
+      <nav className={styles.seasonNav} aria-label="前へ">
         <NavButton to={seasonNav.first} label="開戦前夜へ" icon="first" />
-        <NavButton to={seasonNav.prev} label="直前のシーズンへ" icon="prev" />
+        <NavButton to={seasonNav.prev} label="前のシーズンへ" icon="double" />
+        {seasonNav.prevStep !== undefined && (
+          <NavButton to={seasonNav.prevStep} label={stepLabel(seasonNav.prevStep)} icon="single" />
+        )}
       </nav>
       {heading}
-      <nav className={styles.seasonNav} aria-label="後のシーズン">
-        <NavButton to={seasonNav.next} label="直後のシーズンへ" icon="next" />
-        <NavButton to={seasonNav.latest} label="最新のシーズンへ" icon="latest" />
+      <nav className={styles.seasonNav} aria-label="後へ">
+        {seasonNav.nextStep !== undefined && (
+          <NavButton to={seasonNav.nextStep} label={stepLabel(seasonNav.nextStep)} icon="single" right />
+        )}
+        <NavButton to={seasonNav.next} label="次のシーズンへ" icon="double" right />
+        <NavButton to={seasonNav.latest} label="最新のシーズンへ" icon="first" right />
       </nav>
     </div>
   );
 };
 
-type Icon = "first" | "prev" | "next" | "latest";
+/** < > の読み上げ（行き先が外交か命令か） */
+const stepLabel = (to: string | null) =>
+  to == null
+    ? "外交・命令の切り替え"
+    : new URL(to, "http://x").pathname.endsWith("/orders")
+      ? "命令画面へ"
+      : "外交画面へ";
 
-/** |<  <  >  >| のアイコン（右向きは左向きを反転する） */
-const NavIcon = ({ icon }: { icon: Icon }) => (
+/** |<（端）、<<（1 シーズン）、<（外交・命令の切り替え）。右向きは左向きを反転する */
+type Icon = "first" | "double" | "single";
+
+const ICON_PATHS: Record<Icon, string> = {
+  first: "M11 3 6 8l5 5M3.5 3v10",
+  double: "M8.5 3 3.5 8l5 5M13.5 3l-5 5 5 5",
+  single: "M10 3 5 8l5 5",
+};
+
+const NavIcon = ({ icon, right }: { icon: Icon; right: boolean }) => (
   <svg
     viewBox="0 0 16 16"
     width="16"
     height="16"
     aria-hidden="true"
-    style={icon === "next" || icon === "latest" ? { transform: "scaleX(-1)" } : undefined}
+    style={right ? { transform: "scaleX(-1)" } : undefined}
   >
     <path
-      d={icon === "first" || icon === "latest" ? "M11 3 6 8l5 5M3.5 3v10" : "M10 3 5 8l5 5"}
+      d={ICON_PATHS[icon]}
       fill="none"
       stroke="currentColor"
       strokeWidth="1.8"
@@ -76,13 +90,24 @@ const NavIcon = ({ icon }: { icon: Icon }) => (
   </svg>
 );
 
-const NavButton = ({ to, label, icon }: { to: string | null; label: string; icon: Icon }) =>
+const NavButton = ({
+  to,
+  label,
+  icon,
+  right = false,
+}: {
+  to: string | null;
+  label: string;
+  icon: Icon;
+  /** 右向き（後へ） */
+  right?: boolean;
+}) =>
   to == null ? (
     <span className={styles.seasonNavButton} aria-disabled="true" aria-label={label} role="link">
-      <NavIcon icon={icon} />
+      <NavIcon icon={icon} right={right} />
     </span>
   ) : (
     <Link to={to} className={styles.seasonNavButton} aria-label={label} preventScrollReset>
-      <NavIcon icon={icon} />
+      <NavIcon icon={icon} right={right} />
     </Link>
   );
