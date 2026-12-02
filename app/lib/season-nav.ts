@@ -13,8 +13,8 @@
 //   （最新のシーズンの、>| でない方の画面は、タブバーからだけ開く）。
 //   最新のシーズンの命令画面では、>| は押せない。< で最新のシーズンの外交に移るときも外交の入口へ。
 //   命令画面の |< は、開戦前夜の外交（オープンチャンネル。終わっていればログビューアー）にする
-// 行き先がないボタン、今のページと同じところへ行くボタン、
-// 行き先が |< と同じになる << は押せない（null。>> は >| と同じ行き先でも押せる）。
+// 行き先がないボタン、今のページと同じところへ行くボタンは押せない（null）。
+// 行き先が |< と同じになる <<、>| と同じになる >> は押せる。
 // 今のページと同じかは、パスとシーズンだけで比べる（フィルタなどのクエリの違いは見ない）
 
 /** シーズンを切り替えるページの種類 */
@@ -108,11 +108,9 @@ export const buildSeasonNav = ({
   // 最新のシーズンの命令画面（メインフェイズではタブバーから開く）では、>| は押せない
   const latest =
     kind === "orders" && index === latestIndex ? null : elsewhere(latestTarget);
-  /** |< と同じところへ行くなら押せない */
-  const notFirst = (to: string | null) => (to === first ? null : to);
   const nav: SeasonNav = {
     first,
-    prev: index > 0 ? notFirst(same(index - 1)) : null,
+    prev: index > 0 ? same(index - 1) : null,
     next:
       index < latestIndex
         ? elsewhere(forward(index + 1, same(index + 1)))

@@ -43,9 +43,9 @@ describe("buildSeasonNav", () => {
     });
   });
 
-  it("外交（1901 年春）：<< は開戦前夜で |< と同じなので押せない。< は開戦前夜の命令", () => {
+  it("外交（1901 年春）：<< は |< と同じ開戦前夜でも押せる。< は開戦前夜の命令", () => {
     const n = nav({ kind: "chat", season: "1901s" });
-    expect(n?.prev).toBeNull();
+    expect(n?.prev).toBe(`/games/${G}/chat/efg?season=ready`);
     expect(n?.first).toBe(`/games/${G}/chat/efg?season=ready`);
     expect(n?.prevStep).toBe(`/games/${G}/orders?season=ready`);
   });
