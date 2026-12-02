@@ -222,11 +222,11 @@ export default function Board({
           <use xlinkHref="#board-frame"></use>
         </svg>
 
-        {/* 命令の矢印など（地域の上・ユニットの下） */}
-        {overlay}
-
         {/* supply centers */}
         <div className={styles["supply-centers"]}>{SupplyCenters}</div>
+
+        {/* 命令の矢印など（補給都市の印の上・ユニットの下） */}
+        {overlay}
 
         {/* units */}
         <div className={styles.units}>

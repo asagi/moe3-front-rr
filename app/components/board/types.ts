@@ -49,6 +49,6 @@ export type BoardProps = {
   onProvinceSelect?: (code: string) => void;
   /** 強調する地域のコード（ベースのコード） */
   selectedCode?: string | null;
-  /** 地図に重ねるもの（命令の矢印など）。地域の上・ユニットの下に描く */
+  /** 地図に重ねるもの（命令の矢印など）。地域・補給都市の印の上、ユニットの下に描く */
   overlay?: ReactNode;
 };
