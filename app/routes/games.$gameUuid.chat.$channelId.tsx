@@ -604,9 +604,20 @@ export default function GameChatChannel({ loaderData }: Route.ComponentProps) {
             submitting={fetcher.state !== "idle"}
             error={fetcher.state === "idle" ? fetcher.data?.error : null}
             resetKey={sentCount}
-            onSend={(context) =>
-              fetcher.submit({ context }, { method: "post" })
-            }
+            onSend={(context) => {
+              // 担当国として、プレイ中のオープンチャンネルに書くときは、全員に公開されることを確かめる
+              // （密談のつもりの誤爆を防ぐ）。キャンセルなら送らず、入力欄の文章は残る
+              if (
+                channelId === OPEN_CHANNEL_ID &&
+                !isOffGameSeason(season) &&
+                sender.kind === "power" &&
+                !window.confirm(
+                  "オープンチャンネルに発言します。\n全員に公開されますが、よろしいですか？",
+                )
+              )
+                return;
+              void fetcher.submit({ context }, { method: "post" });
+            }}
             onDraftChange={(hasDraft) => {
               hasDraftRef.current = hasDraft;
             }}
