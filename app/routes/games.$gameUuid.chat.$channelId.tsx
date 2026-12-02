@@ -10,6 +10,11 @@ import {
   useSearchParams,
 } from "react-router";
 import {
+  BoardPanelButton,
+  ChatBoardPanel,
+  useBoardPanelOpen,
+} from "~/components/chat/ChatBoardPanel";
+import {
   ChatComposer,
   type ChatComposerSender,
   MAX_MESSAGE_LENGTH,
@@ -234,6 +239,8 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
     faceType: game.regulation.face_type,
     // 既読にするのは最新のシーズンを見ているときだけ
     latestSeason: game.seasons.at(-1) ?? null,
+    // 見出しのバーの地図ボタンで出す地図（見ているシーズンの直前のシーズンの結果）
+    boardPanel: season ? boardPanelOf(game.seasons, season) : null,
     listPath,
     season,
     seasonParam,
@@ -334,12 +341,29 @@ export async function action({ request, params, context }: Route.ActionArgs) {
   }
 }
 
+/**
+ * チャット画面の地図に出すシーズン。見ているシーズンの直前のシーズンの行軍結果
+ * （開戦前夜と 1901 年春は、開戦前夜の盤面＝初期配置）
+ */
+const boardPanelOf = (seasons: string[], season: string) => {
+  const index = seasons.indexOf(season);
+  if (index < 0) return null;
+  const target = seasons[Math.max(index - 1, 0)];
+  return {
+    season: target,
+    label: target === "ready" ? "初期配置" : `${seasonLabel(target)}の結果`,
+    // 今のシーズン（開戦前夜の盤面の編集などで、まだ変わりうる）でなければ、結果はもう変わらない
+    cacheable: target !== seasons.at(-1),
+  };
+};
+
 export default function GameChatChannel({ loaderData }: Route.ComponentProps) {
   const { gameUuid, faceType, listPath, season, channelId, self, sender } =
     loaderData;
   const fetcher = useFetcher<typeof action>();
   const revalidator = useRevalidator();
   const navigate = useNavigate();
+  const [boardOpen, toggleBoard] = useBoardPanelOpen();
   const openPath = chatPath(gameUuid, null, OPEN_CHANNEL_ID);
 
   // SSE で届いたメッセージを足していく。読み直したら loader の結果に戻す
@@ -566,19 +590,34 @@ export default function GameChatChannel({ loaderData }: Route.ComponentProps) {
           ) : (
             <h3>{loaderData.channelName}</h3>
           )}
-          {filterEnabled && (
-            <ChatLogToolbar
-              variant="inline"
-              hidden={hidden}
-              categories={OPEN_FILTER_CATEGORIES}
-              onHiddenChange={updateHidden}
-              hiddenPowers={hiddenPowers}
-              onHiddenPowersChange={(h) =>
-                updateParam("hidePowers", serializeHiddenPowers(h))
-              }
-            />
-          )}
+          <div className={styles.subHeaderTools}>
+            {filterEnabled && (
+              <ChatLogToolbar
+                variant="inline"
+                hidden={hidden}
+                categories={OPEN_FILTER_CATEGORIES}
+                onHiddenChange={updateHidden}
+                hiddenPowers={hiddenPowers}
+                onHiddenPowersChange={(h) =>
+                  updateParam("hidePowers", serializeHiddenPowers(h))
+                }
+              />
+            )}
+            {loaderData.boardPanel && (
+              <BoardPanelButton open={boardOpen} onClick={toggleBoard} />
+            )}
+          </div>
         </div>
+        {/* 地図を見ながら発言できるよう、見出しのバーと一緒に固定する */}
+        {loaderData.boardPanel && (
+          <ChatBoardPanel
+            gameUuid={gameUuid}
+            season={loaderData.boardPanel.season}
+            label={loaderData.boardPanel.label}
+            cacheable={loaderData.boardPanel.cacheable}
+            open={boardOpen}
+          />
+        )}
       </div>
       <div className={`${styles.page} ${styles.withComposer}`}>
         <ChatMessageList
