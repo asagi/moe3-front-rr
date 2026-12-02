@@ -474,14 +474,6 @@
   color: var(--color-gray-700);
 }
 
-/* オープンチャンネルの、全員に公開される旨の注意（誤爆防止） */
-.composerWarning {
-  margin-bottom: 4px;
-  color: #b91c1c;
-  font-size: 11px;
-  text-align: center;
-}
-
 .sendButton {
   flex-shrink: 0;
   border-radius: 6px;
