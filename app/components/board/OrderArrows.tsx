@@ -62,12 +62,15 @@ const Line = ({
   color,
   dash,
   width = STROKE,
+  stripe = false,
 }: {
   from: Point;
   to: Point;
   color: string;
   dash?: string;
   width?: number;
+  /** 線の中央に暗い筋を通す（二重線。撤退の矢印を移動と見分けるため） */
+  stripe?: boolean;
 }) => (
   <>
     <line
@@ -90,6 +93,18 @@ const Line = ({
       strokeDasharray={dash}
       strokeLinecap="round"
     />
+    {stripe && (
+      <line
+        x1={from[0]}
+        y1={from[1]}
+        x2={to[0]}
+        y2={to[1]}
+        stroke="#1f2937"
+        strokeWidth={width / 3}
+        strokeDasharray={dash}
+        strokeLinecap="round"
+      />
+    )}
   </>
 );
 
@@ -132,10 +147,13 @@ const MoveArrow = ({
   order,
   color,
   dash,
+  retreat = false,
 }: {
   order: ResultOrder;
   color: string;
   dash?: string;
+  /** 撤退の矢印（線を太い二重線にして、移動の矢印と見分ける） */
+  retreat?: boolean;
 }) => {
   const from = centerOf(order.location);
   const to = centerOf(order.dest);
@@ -149,7 +167,14 @@ const MoveArrow = ({
   ];
   return (
     <g>
-      <Line from={seg.from} to={lineEnd} color={color} dash={dash} />
+      <Line
+        from={seg.from}
+        to={lineEnd}
+        color={color}
+        dash={dash}
+        width={retreat ? STROKE * 2 : STROKE}
+        stripe={retreat}
+      />
       <Head to={seg.to} ux={seg.ux} uy={seg.uy} color={color} />
     </g>
   );
@@ -231,7 +256,8 @@ const OrderShape = ({ order }: { order: ResultOrder }) => {
         />
       );
     case "retreat":
-      return <MoveArrow order={order} color={color} />;
+      // 撤退は二重線（線種は移動・海路・支援・輸送の区別に使っているので、太さと筋で見分ける）
+      return <MoveArrow order={order} color={color} retreat />;
     case "support":
       return <SupportLine order={order} color={color} dash="7 5" />;
     case "convoy":
@@ -248,7 +274,7 @@ export interface OrderArrowsProps {
 }
 
 /**
- * 命令の矢印（移動・撤退は矢印、支援は破線、輸送は点線）。地図全体に重ねる。
+ * 命令の矢印（移動は矢印、撤退は二重線の矢印、支援は破線、輸送は点線）。地図全体に重ねる。
  * 色は命令を出した国の色。失敗した命令（失敗・カット・敗退など）は薄く描く
  */
 export const OrderArrows = ({ orders }: OrderArrowsProps) => {
