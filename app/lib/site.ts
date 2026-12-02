@@ -8,7 +8,7 @@ export const SITE_DESCRIPTION =
 
 /**
  * X・Discord などにリンクを貼ったときのカード（OGP と X カード）の meta。
- * 画像は public/og-image.png（1200×630。トップページの地図にタイトルを重ねたもの）
+ * 画像は public/og-image.png（1200×630。トップページの地図にタイトルと「あなたは、誰を信じる？」を重ねたもの）
  * @param path そのページのパス（"/" など）
  */
 export const shareCardMeta = ({
