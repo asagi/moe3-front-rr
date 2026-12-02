@@ -136,6 +136,12 @@
   aspect-ratio: var(--board-width) / var(--board-height);
   width: 100%;
   max-width: calc(var(--board-width) * 1px);
+  /*
+   * 補給都市・ユニットの層は位置合わせのため少しずらしていて（.supply-centers / .units）、
+   * 地図の右と下にはみ出す。地図が画面の幅いっぱいのとき（トップページなど）、
+   * そのはみ出しでページが画面より広くなり、iOS で指で左右に動かせてしまうので、地図の枠で切る
+   */
+  overflow: clip;
 }
 
 /* overlay layers covering the whole board */
