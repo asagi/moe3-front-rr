@@ -1,4 +1,4 @@
-import { data, useFetcher } from "react-router";
+import { data, redirect, useFetcher } from "react-router";
 import { GameOwnerCard } from "~/components/game-info/GameOwnerCard";
 import {
   GameJoinForm,
@@ -9,6 +9,7 @@ import { GameRegulationTable } from "~/components/game-info/GameRegulationTable"
 import styles from "~/components/game-info/GameInfo.module.css";
 import { ApiError, joinGame } from "~/lib/api.server";
 import { discordLoginPath } from "~/lib/auth";
+import { OPEN_CHANNEL_ID, chatPath } from "~/lib/chat";
 import { MAX_PLAYERS, POWERS, isRecruiting } from "~/lib/game";
 import { joinErrorMessage, requireGame } from "~/lib/game.server";
 import { meContext } from "~/lib/me.server";
@@ -28,7 +29,8 @@ export async function loader({ context }: Route.LoaderArgs) {
   return { game, loggedIn: state.kind === "ok" };
 }
 
-type JoinResult = { ok: true; error?: undefined } | { ok?: false; error: string };
+/** 参加登録の失敗（成功したらオープンチャンネルへ移るので、結果は返さない） */
+type JoinResult = { error: string };
 
 /** 参加登録フォームの「申請する」で呼ばれる */
 export async function action({ request, params, context }: Route.ActionArgs) {
@@ -53,7 +55,9 @@ export async function action({ request, params, context }: Route.ActionArgs) {
       { requested_power: power || null, keyword: keyword || null },
       state.auth,
     );
-    return data<JoinResult>({ ok: true });
+    // 参加したら、挨拶などに気づけるようオープンチャンネルへ移る
+    // （初めて開いた時点の発言は既読になるので、未読の印では気づけない）
+    return redirect(chatPath(params.gameUuid, null, OPEN_CHANNEL_ID));
   } catch (e) {
     if (e instanceof ApiError) {
       return data<JoinResult>({ error: joinErrorMessage(e) }, { status: e.status });
@@ -70,7 +74,6 @@ export default function GameInfo({ loaderData }: Route.ComponentProps) {
   const recruiting = isRecruiting(game);
   // 卓主の希望は必ず通るので、その国は選択肢に出さない
   const excludePowers = owner?.requested_power ? [owner.requested_power] : [];
-  const justJoined = fetcher.data?.ok === true;
 
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-6 px-4 py-5">
@@ -94,11 +97,7 @@ export default function GameInfo({ loaderData }: Route.ComponentProps) {
 
       {recruiting &&
         !game.is_owner &&
-        (justJoined ? (
-          <p className={styles.success} role="status">
-            参加を申請しました。
-          </p>
-        ) : game.is_joined ? (
+        (game.is_joined ? (
           <p className={styles.success}>この卓には参加申請済みです。</p>
         ) : !loggedIn ? (
           <GameJoinLoginPrompt
