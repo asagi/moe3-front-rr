@@ -895,7 +895,7 @@
 
 /* 撤退フェイズの敗退したユニットは半透明にして、赤い × を重ねる */
 .dislodgedUnit {
-  opacity: 0.55;
+  opacity: 0.45;
 }
 
 /* 調整フェイズで解体されたユニット（× は撤退フェイズの敗退の印なので付けない） */
@@ -912,10 +912,18 @@
   pointer-events: none;
 }
 
+/*
+ * 撤退フェイズの敗退したユニットに重ねる ×。
+ * 太い線を白ではっきり縁取り、さらに暗い影を付けて、どの色の地域・ユニットの上でも目立たせる
+ */
 .dislodged {
-  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff);
-  transform: scale(0.75);
+  filter: drop-shadow(0 0 1.5px rgb(0 0 0 / 0.6));
+  transform: scale(0.95);
   transform-origin: center;
   fill: #dc2626;
+  stroke: #fff;
+  stroke-width: 36px;
+  stroke-linejoin: round;
+  paint-order: stroke;
   pointer-events: none;
 }
