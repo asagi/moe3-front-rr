@@ -519,6 +519,23 @@ export const serializeHidden = (hidden: ReadonlySet<LogCategory>) => {
 export const recipientsOf = (m: ChatMessage) => sortPowers(m.recipients ?? []);
 
 /**
+ * 最初の未読の発言の ID（「ここから未読」の区切りを入れる発言）。未読がなければ null。
+ * 未読の数え方（unreadCandidatesOf）とそろえる：そのチャンネル自身の発言だけで、
+ * システムメッセージと自分の発言は数えない。管理人の視点でオープンチャンネルに混ぜて見える
+ * 密談・独り言は、既読の位置が進まないので使わない（使うと、区切りがそこに残り続ける）
+ * @param readUpTo 既読の位置（最後に読んだ発言の ID）
+ */
+export const firstUnreadOf = (
+  messages: ChatMessage[],
+  self: ChatSelf,
+  channelId: string,
+  readUpTo: string,
+) =>
+  unreadCandidatesOf(messages, self, [channelId])[channelId]?.find(
+    (id) => id > readUpTo,
+  ) ?? null;
+
+/**
  * 未読として数える発言の ID を、チャンネルごとに集める（古い順）。
  * システムメッセージと自分の発言は数えない。見ている人のチャンネル（channelIds）の発言だけ
  */

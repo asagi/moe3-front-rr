@@ -213,7 +213,7 @@ export const ProvinceCodes: Story = {
 export const UnreadMarker: Story = {
   args: {
     messages: channelMessages(springMessages, "open", "f"),
-    readUpTo: springMessages[1].message_uuid,
+    unreadFrom: springMessages[2].message_uuid,
   },
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByText("ここから未読")).toBeInTheDocument();
