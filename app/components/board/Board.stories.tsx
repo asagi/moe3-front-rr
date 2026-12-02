@@ -70,3 +70,20 @@ export const Retreat: Story = {
     },
   },
 };
+
+/**
+ * 撤退フェイズのあと。敵ユニットを撃退して移動してきたユニット（ブルゴーニュのドイツ陸軍）の
+ * 周りに八芒星の枠を敷く
+ */
+export const AfterRetreat: Story = {
+  args: {
+    boardData: {
+      units: [
+        { power: "g", kind: "a", location: "bur", dislodger: true },
+        { power: "f", kind: "a", location: "mar" },
+        { power: "g", kind: "a", location: "ruh" },
+        { power: "f", kind: "a", location: "pic" },
+      ],
+    },
+  },
+};

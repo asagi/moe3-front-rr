@@ -898,6 +898,15 @@
   opacity: 0.55;
 }
 
+/* 敵ユニットを撃退して移動してきたユニットの周りの星形の枠（国に関係なく同じ色） */
+.dislodger {
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff);
+  transform: scale(2.1);
+  transform-origin: center;
+  fill: #d97706;
+  pointer-events: none;
+}
+
 .dislodged {
   filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff);
   transform: scale(0.75);

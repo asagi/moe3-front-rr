@@ -157,6 +157,20 @@ const loadDislodgedMarks = (data: BoardState) =>
       </svg>
     ));
 
+// 敵ユニットを撃退して移動してきたユニットの周りの星形の枠（ユニットより先に描いて、ユニットの下に敷く）
+const loadDislodgerMarks = (data: BoardState) =>
+  data.units
+    .filter((unit) => unit.dislodger)
+    .map((unit) => (
+      <svg
+        className={`${styles[`unit-on-${unit.location.split("_")[0]}`]} ${styles.dislodger}`}
+        key={`dislodger-${unit.location}`}
+        aria-hidden="true"
+      >
+        <use xlinkHref="#dislodger" />
+      </svg>
+    ));
+
 // 選んでいる地域の印（〇）。その地域のユニットの表示位置に重ねる
 const loadSelection = (selectedCode?: string | null) => {
   if (!selectedCode) return null;
@@ -195,6 +209,7 @@ export default function Board({
   const Lands = loadLands(data, interaction);
   const Units = loadUnits(data);
   const DislodgedMarks = loadDislodgedMarks(data);
+  const DislodgerMarks = loadDislodgerMarks(data);
   const SupplyCenters = loadSupplyCenters(data);
   const Anchors = loadAnchors(data);
   const Selection = loadSelection(selectedCode);
@@ -230,6 +245,7 @@ export default function Board({
 
         {/* units */}
         <div className={styles.units}>
+          {DislodgerMarks}
           {Units}
           {DislodgedMarks}
           {Anchors}
