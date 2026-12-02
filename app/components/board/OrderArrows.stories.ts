@@ -46,7 +46,7 @@ export const Main: Story = {
   },
 };
 
-/** 行軍と撤退の結果を合わせて描く（撤退は矢印、解体は描かない） */
+/** 行軍と撤退の結果を合わせて描く（撤退は中央に筋の入った太い二重線の矢印、解体は描かない） */
 export const WithRetreat: Story = {
   args: { orders: [...mainOrders, ...retreatOrders] },
 };

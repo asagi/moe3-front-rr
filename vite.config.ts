@@ -16,6 +16,14 @@ export default defineConfig({
   },
   test: {
     projects: [{
+      // app/lib などの関数の単体テスト（ブラウザを使わない）
+      extends: true,
+      test: {
+        name: 'unit',
+        environment: 'node',
+        include: ['app/**/*.test.ts']
+      }
+    }, {
       extends: true,
       plugins: [
       // The plugin will run tests for the stories defined in your Storybook config
