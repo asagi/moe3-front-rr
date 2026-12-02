@@ -24,6 +24,9 @@ const HEAD_LENGTH = 11;
 const HEAD_WIDTH = 9;
 /** 矢印の始点・終点をユニットの中心からずらす距離（ユニットの絵に重ならないように） */
 const UNIT_GAP = 9;
+/** 維持の支援で、支援されるユニットを囲む輪の半径と太さ */
+const HOLD_RING_RADIUS = UNIT_GAP + 6;
+const HOLD_RING_WIDTH = 2.5;
 
 type Point = readonly [number, number];
 
@@ -219,8 +222,8 @@ const SupportLine = ({
       </g>
     );
   }
-  // 維持の支援：支援されるユニットへ引き、先に丸を付ける
-  const seg = shorten(from, target, UNIT_GAP, UNIT_GAP + 4);
+  // 維持の支援：支援されるユニットへ引き、先に輪を付ける（線と同じく黒く縁取る）
+  const seg = shorten(from, target, UNIT_GAP, HOLD_RING_RADIUS);
   if (!seg) return null;
   return (
     <g>
@@ -234,10 +237,18 @@ const SupportLine = ({
       <circle
         cx={target[0]}
         cy={target[1]}
-        r={UNIT_GAP + 3}
+        r={HOLD_RING_RADIUS}
+        fill="none"
+        stroke="#1f2937"
+        strokeWidth={HOLD_RING_WIDTH + 2}
+      />
+      <circle
+        cx={target[0]}
+        cy={target[1]}
+        r={HOLD_RING_RADIUS}
         fill="none"
         stroke={color}
-        strokeWidth={2}
+        strokeWidth={HOLD_RING_WIDTH}
       />
     </g>
   );
