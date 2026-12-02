@@ -444,7 +444,8 @@ export const putProgressConsensus = (
 /* ---- 卓主の操作 ---- */
 
 /**
- * PUT /admin/games/{uuid}/next-update-at: 次回更新時刻を変える（延長・前倒し。卓主のみ・開戦前夜とメインフェイズと感想戦のみ）。
+ * PUT /admin/games/{uuid}/next-update-at: 次回更新時刻を変える（延長・前倒し。卓主のみ・メインフェイズと感想戦のみ。
+ * 開戦前夜は putGameStart で開始日と更新時刻をまとめて変える）。
  * 分は 5 分刻みで、今から 30 分より後だけ（30 分以内は 400 next_update_too_soon）
  * @param season 最新フェイズのシーズン（感想戦は "debrief"）。食い違うと 409 phase_conflict
  * @param nextUpdateAt JST の "YYYY-MM-DD HH:mm"
@@ -468,6 +469,37 @@ export const putNextUpdateAt = (
     body: JSON.stringify({
       season,
       next_update_at: nextUpdateAt,
+      ...(dryRun ? { dry_run: true } : {}),
+    }),
+  });
+
+/**
+ * PUT /admin/games/{uuid}/start: 開戦前夜（募集中・開始待ち）に、開始日と更新時刻（毎日の更新時刻）をまとめて変える（卓主のみ）。
+ * 開始日時は今から 30 分より後だけ（30 分以内は 400 next_update_too_soon）。
+ * 開戦前夜は next-update-at では変えられない（開始日時と毎日の更新時刻がずれるため）
+ * @param startDate JST の "YYYY-MM-DD"
+ * @param firstPeriodHour JST の 0〜23 時
+ * @param dryRun true なら保存せずに、検証と試算（1901 年春のメインフェイズの期限）だけをする
+ */
+export const putGameStart = (
+  gameUuid: string,
+  startDate: string,
+  firstPeriodHour: number,
+  auth: ApiAuth,
+  { dryRun = false }: { dryRun?: boolean } = {},
+) =>
+  request<{
+    game_uuid: string;
+    start_at: string;
+    next_update_at: string;
+    /** 1901 年春のメインフェイズの期限 */
+    following_update_at: string | null;
+  }>(`/admin/games/${encodeURIComponent(gameUuid)}/start`, {
+    method: "PUT",
+    headers: { ...authHeaders(auth), "Content-Type": "application/json" },
+    body: JSON.stringify({
+      start_date: startDate,
+      first_period_hour: firstPeriodHour,
       ...(dryRun ? { dry_run: true } : {}),
     }),
   });

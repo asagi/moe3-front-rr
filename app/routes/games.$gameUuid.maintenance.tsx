@@ -11,6 +11,8 @@ import {
   NextUpdateForm,
   type NextUpdatePreview,
   ProgressModeControl,
+  StartForm,
+  type StartPreview,
 } from "~/components/game-admin/OwnerControls";
 import {
   type ApiAuth,
@@ -19,6 +21,7 @@ import {
   deleteUnit,
   getBoard,
   putDrawProposal,
+  putGameStart,
   putNextUpdateAt,
   putProgressModeConsensus,
   putTerritory,
@@ -74,6 +77,9 @@ const ownerControlsOf = (game: GameDetail) => {
     season: phase === "debrief" ? "debrief" : (game.seasons.at(-1) ?? "ready"),
     phase,
     nextUpdateAt: game.next_update_at,
+    // 開戦前夜は、次回更新時刻の代わりに開始日時（開始日と更新時刻）を変える
+    startAt: game.start_at,
+    recruiting: game.status === "preparing",
     regulation: game.regulation,
     // 和平終了と進行モードはメインフェイズだけ
     main: phase === "main",
@@ -106,8 +112,15 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 }
 
 type EditResult =
-  | { ok: true; error?: undefined; preview?: NextUpdatePreview }
-  | { ok?: false; error: string; preview?: undefined };
+  | {
+      ok: true;
+      error?: undefined;
+      /** 次回更新時刻の試算 */
+      preview?: NextUpdatePreview;
+      /** 開始日時の試算 */
+      startPreview?: StartPreview;
+    }
+  | { ok?: false; error: string; preview?: undefined; startPreview?: undefined };
 
 /** 編集 API のエラーごとの文言 */
 const editErrorMessage = (e: ApiError) => {
@@ -139,7 +152,7 @@ const ownerErrorMessage = (e: ApiError) => {
   }
 };
 
-/** 卓主の操作（intent が next-update / next-update-preview / draw / progress-mode） */
+/** 卓主の操作（intent が start / start-preview / next-update / next-update-preview / draw / progress-mode） */
 const handleOwnerAction = async (game: GameDetail, auth: ApiAuth, form: FormData) => {
   const owner = ownerControlsOf(game);
   if (!owner) {
@@ -150,7 +163,25 @@ const handleOwnerAction = async (game: GameDetail, auth: ApiAuth, form: FormData
   }
   const intent = form.get("intent");
   try {
-    if (intent === "next-update" || intent === "next-update-preview") {
+    if (intent === "start" || intent === "start-preview") {
+      if (owner.phase !== "ready") {
+        return data<EditResult>({ error: "開始日時は開戦前夜にだけ変えられます。" }, { status: 403 });
+      }
+      const startDate = String(form.get("start_date") ?? "");
+      const hour = Number(form.get("first_period_hour"));
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate) || !Number.isInteger(hour) || hour < 0 || hour > 23) {
+        return data<EditResult>({ error: "開始日時が正しくありません。" }, { status: 400 });
+      }
+      // 確認の枠に出すため、まず保存せずに試算する
+      const dryRun = intent === "start-preview";
+      const res = await putGameStart(game.game_uuid, startDate, hour, auth, { dryRun });
+      if (dryRun) {
+        return data<EditResult>({
+          ok: true,
+          startPreview: { startAt: res.start_at, followingUpdateAt: res.following_update_at },
+        });
+      }
+    } else if (intent === "next-update" || intent === "next-update-preview") {
       const value = String(form.get("next_update_at") ?? "");
       if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(value)) {
         return data<EditResult>({ error: "日時が正しくありません。" }, { status: 400 });
@@ -182,7 +213,14 @@ const handleOwnerAction = async (game: GameDetail, auth: ApiAuth, form: FormData
   }
 };
 
-const OWNER_INTENTS = ["next-update", "next-update-preview", "draw", "progress-mode"];
+const OWNER_INTENTS = [
+  "start",
+  "start-preview",
+  "next-update",
+  "next-update-preview",
+  "draw",
+  "progress-mode",
+];
 
 /** 卓主の操作か、1 つの地域のユニットと占領国の保存 */
 export async function action({ request, params, context }: Route.ActionArgs) {
@@ -293,25 +331,49 @@ const OwnerSection = ({
   const progressState = useControlState(progress);
   return (
     <>
-      <NextUpdateForm
-        current={owner.nextUpdateAt}
-        phase={owner.phase}
-        regulation={owner.regulation}
-        submitting={nextUpdateState.submitting}
-        previewing={previewState.submitting}
-        // 試算と保存のエラーは、あとに起きたほうを出す
-        error={previewState.submitting ? null : (previewState.error ?? nextUpdateState.error)}
-        preview={preview.state === "idle" ? (preview.data?.preview ?? null) : null}
-        onPreview={(value) =>
-          void preview.submit(
-            { intent: "next-update-preview", next_update_at: value },
-            { method: "post" },
-          )
-        }
-        onSubmit={(value) =>
-          void nextUpdate.submit({ intent: "next-update", next_update_at: value }, { method: "post" })
-        }
-      />
+      {owner.phase === "ready" ? (
+        <StartForm
+          current={owner.startAt}
+          recruiting={owner.recruiting}
+          regulation={owner.regulation}
+          submitting={nextUpdateState.submitting}
+          previewing={previewState.submitting}
+          error={previewState.submitting ? null : (previewState.error ?? nextUpdateState.error)}
+          preview={preview.state === "idle" ? (preview.data?.startPreview ?? null) : null}
+          onPreview={(startDate, hour) =>
+            void preview.submit(
+              { intent: "start-preview", start_date: startDate, first_period_hour: String(hour) },
+              { method: "post" },
+            )
+          }
+          onSubmit={(startDate, hour) =>
+            void nextUpdate.submit(
+              { intent: "start", start_date: startDate, first_period_hour: String(hour) },
+              { method: "post" },
+            )
+          }
+        />
+      ) : (
+        <NextUpdateForm
+          current={owner.nextUpdateAt}
+          phase={owner.phase}
+          regulation={owner.regulation}
+          submitting={nextUpdateState.submitting}
+          previewing={previewState.submitting}
+          // 試算と保存のエラーは、あとに起きたほうを出す
+          error={previewState.submitting ? null : (previewState.error ?? nextUpdateState.error)}
+          preview={preview.state === "idle" ? (preview.data?.preview ?? null) : null}
+          onPreview={(value) =>
+            void preview.submit(
+              { intent: "next-update-preview", next_update_at: value },
+              { method: "post" },
+            )
+          }
+          onSubmit={(value) =>
+            void nextUpdate.submit({ intent: "next-update", next_update_at: value }, { method: "post" })
+          }
+        />
+      )}
       {owner.main && (
         <>
           <DrawProposalControl

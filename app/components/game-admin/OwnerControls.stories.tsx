@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
 
 import { jstToMs } from "~/lib/next-update";
-import { DrawProposalControl, NextUpdateForm, ProgressModeControl } from "./OwnerControls";
+import { DrawProposalControl, NextUpdateForm, ProgressModeControl, StartForm } from "./OwnerControls";
 
 const meta = {
   title: "Components/GameAdmin/OwnerControls",
@@ -116,20 +116,6 @@ export const NextUpdateShortGame: Story = {
   },
 };
 
-/** 開戦前夜：確認には 1901 年春のメインフェイズの期限を出す */
-export const NextUpdateReady: Story = {
-  args: {
-    phase: "ready",
-    preview: { nextUpdateAt: "2026-11-29 00:00", followingUpdateAt: "2026-11-30 00:00" },
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: "1 日延ばす" }));
-    await userEvent.click(canvas.getByRole("button", { name: "延長する" }));
-    await expect(canvas.getByRole("alertdialog")).toHaveTextContent("1901 年春のメインフェイズ");
-  },
-};
-
 /** 感想戦：卓を閉じる時刻として出す（その次のフェイズはない） */
 export const NextUpdateDebrief: Story = {
   args: {
@@ -151,6 +137,87 @@ export const NextUpdateDebrief: Story = {
 /** 次回更新時刻：失敗した */
 export const NextUpdateError: Story = {
   args: { error: "フェイズが進んだため変更できませんでした。画面を読み直してください。" },
+};
+
+/** 開始日時（開戦前夜）の共通の値。通常・定時進行で、今は 11/27 12:00 */
+const startArgs = {
+  current: "2026-11-28 00:00",
+  recruiting: true,
+  regulation: { progress_mode: "scheduled", duration_type: "normal" },
+  now: jstToMs("2026-11-27 12:00"),
+  submitting: false,
+  previewing: false,
+  error: null,
+  preview: null,
+} as const;
+
+/** 開始日時（募集中）：開始日と更新時刻で指定する。7 人そろわなければ中止になる旨を出す */
+export const StartRecruiting: Story = {
+  render: () => <StartForm {...startArgs} onPreview={fn()} onSubmit={fn()} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText(/7 人そろわなければ/)).toBeInTheDocument();
+    // 変えていないうちは押せない
+    await expect(canvas.getByRole("button", { name: "延長する" })).toBeDisabled();
+  },
+};
+
+/** 開始日時：更新時刻も変えると、確認の枠に毎日の更新時刻と 1901 年春の期限を出す */
+export const StartConfirm: Story = {
+  render: () => {
+    const onSubmit = fn();
+    return (
+      <StartForm
+        {...startArgs}
+        preview={{ startAt: "2026-11-29 21:00", followingUpdateAt: "2026-11-30 21:00" }}
+        onPreview={fn()}
+        onSubmit={onSubmit}
+      />
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const date = canvas.getByLabelText("新しい開始日");
+    await userEvent.clear(date);
+    await userEvent.type(date, "2026-11-29");
+    await userEvent.selectOptions(canvas.getByLabelText("新しい更新時刻（時）"), "21");
+    await userEvent.click(canvas.getByRole("button", { name: "延長する" }));
+    const dialog = canvas.getByRole("alertdialog");
+    await expect(dialog).toHaveTextContent("毎日の更新時刻は 21 時になります");
+    await expect(dialog).toHaveTextContent("1901 年春のメインフェイズの更新日時");
+    await expect(dialog).toHaveTextContent("メインフェイズは 24 時間）");
+  },
+};
+
+/** 開始日時：今から 30 分以内は選べない */
+export const StartTooSoon: Story = {
+  render: () => <StartForm {...startArgs} onPreview={fn()} onSubmit={fn()} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const date = canvas.getByLabelText("新しい開始日");
+    await userEvent.clear(date);
+    await userEvent.type(date, "2026-11-27");
+    await userEvent.selectOptions(canvas.getByLabelText("新しい更新時刻（時）"), "12");
+    await expect(canvas.getByText("開始日時は、今から 30 分より後を指定してください")).toBeInTheDocument();
+  },
+};
+
+/** 開始日時（開始待ち・短期）：中止の注意はなく、更新時刻は開始の時刻にだけ使われる */
+export const StartWaitingShort: Story = {
+  render: () => (
+    <StartForm
+      {...startArgs}
+      recruiting={false}
+      regulation={{ progress_mode: "scheduled", duration_type: "short" }}
+      onPreview={fn()}
+      onSubmit={fn()}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.queryByText(/7 人そろわなければ/)).not.toBeInTheDocument();
+    await expect(canvas.getByText(/開始の時刻にだけ使われます/)).toBeInTheDocument();
+  },
 };
 
 /** 和平終了：宣言していない（確認を挟んで宣言する） */

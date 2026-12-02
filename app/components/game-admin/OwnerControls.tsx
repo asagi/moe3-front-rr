@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { type GameRegulation, formatDateTimeJa } from "~/lib/game";
 import {
   durationLabel,
@@ -30,8 +30,8 @@ export interface NextUpdatePreview {
 export interface NextUpdateFormProps extends ControlState {
   /** 今の次回更新時刻（JST、"YYYY-MM-DD HH:mm"）。未設定なら null */
   current: string | null;
-  /** 今のフェイズ（開戦前夜・メインフェイズ・感想戦） */
-  phase: "ready" | "main" | "debrief";
+  /** 今のフェイズ（メインフェイズ・感想戦。開戦前夜は StartForm で開始日時を変える） */
+  phase: "main" | "debrief";
   regulation: Pick<GameRegulation, "progress_mode" | "duration_type">;
   /** 今の時刻（ミリ秒）。省略すると画面を開いてからの時計を使う（Storybook で固定するため） */
   now?: number;
@@ -224,32 +224,242 @@ const NextUpdateConfirm = ({
   const { nextUpdateAt, followingUpdateAt } = preview;
   const following =
     phase === "debrief" || followingUpdateAt == null ? null : followingUpdateAt;
-  const length = following ? minutesBetween(nextUpdateAt, following) : null;
-  const shortened = following != null && isShortened(nextUpdateAt, following, regulation);
   return (
-    <div className={styles.confirm} role="alertdialog" aria-label="確認">
+    <ConfirmBox confirmLabel={`${direction}する`} onConfirm={onConfirm} onCancel={onCancel}>
       <p>
         {phase === "debrief"
           ? `卓を閉じる時刻を ${formatDateTimeJa(nextUpdateAt)} に${direction}します。この時刻に卓が閉じます。`
           : `次回更新日時を ${formatDateTimeJa(nextUpdateAt)} に${direction}します。`}
       </p>
-      {following && length != null && (
-        <p className={shortened ? styles.warning : undefined}>
-          {phase === "ready" ? "1901 年春のメインフェイズ" : "その次のメインフェイズ"}
-          の更新日時は {formatDateTimeJa(following)} になります（撤退・調整がない場合。メインフェイズは{" "}
-          {durationLabel(length)}
-          {shortened ? "で、ふだんより短くなります" : ""}）。
+      {following && (
+        <FollowingLine
+          label="その次のメインフェイズ"
+          from={nextUpdateAt}
+          following={following}
+          regulation={regulation}
+          // あいだに撤退・調整が起きると、期限がずれることがある
+          assumption="撤退・調整がない場合。"
+        />
+      )}
+    </ConfirmBox>
+  );
+};
+
+/** 確定前の確認の枠（中身と、確定・戻るのボタン） */
+const ConfirmBox = ({
+  confirmLabel,
+  onConfirm,
+  onCancel,
+  children,
+}: {
+  confirmLabel: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+  children: ReactNode;
+}) => (
+  <div className={styles.confirm} role="alertdialog" aria-label="確認">
+    {children}
+    <div className={styles.buttons}>
+      <button type="button" className={styles.primary} onClick={onConfirm}>
+        {confirmLabel}
+      </button>
+      <button type="button" className={styles.secondary} onClick={onCancel}>
+        戻る
+      </button>
+    </div>
+  </div>
+);
+
+/** 1 つ目のメインフェイズ（または次のメインフェイズ）の期限と長さの行。短くなるなら目立たせる */
+const FollowingLine = ({
+  label,
+  from,
+  following,
+  regulation,
+  assumption = "",
+}: {
+  label: string;
+  from: string;
+  following: string;
+  regulation: Pick<GameRegulation, "duration_type">;
+  /** 計算の前提（括弧の中の頭に添える） */
+  assumption?: string;
+}) => {
+  const length = minutesBetween(from, following);
+  const shortened = isShortened(from, following, regulation);
+  return (
+    <p className={shortened ? styles.warning : undefined}>
+      {label}の更新日時は {formatDateTimeJa(following)} になります（{assumption}メインフェイズは{" "}
+      {durationLabel(length)}
+      {shortened ? "で、ふだんより短くなります" : ""}）。
+    </p>
+  );
+};
+
+/* ---- 開始日時（開戦前夜） ---- */
+
+/** 開始日時の変更の試算（PUT start の dry_run）の結果 */
+export interface StartPreview {
+  /** 変更後の開始日時 */
+  startAt: string;
+  /** 1901 年春のメインフェイズの期限 */
+  followingUpdateAt: string | null;
+}
+
+/** 0〜23 時 */
+const HOURS = Array.from({ length: 24 }, (_, h) => h);
+
+export interface StartFormProps extends ControlState {
+  /** 今の開始日時（JST、"YYYY-MM-DD HH:mm"。分は 00） */
+  current: string;
+  /** 募集中か（7 人そろわなければ、開始日時に卓が中止になる） */
+  recruiting: boolean;
+  regulation: Pick<GameRegulation, "progress_mode" | "duration_type">;
+  /** 今の時刻（ミリ秒）。省略すると画面を開いてからの時計を使う（Storybook で固定するため） */
+  now?: number;
+  /** 試算しているか */
+  previewing: boolean;
+  /** 試算の結果。ボタンで試算した値の結果が届いたら、確認の枠を出す */
+  preview: StartPreview | null;
+  /** ボタンを押した：この開始日と更新時刻で試算する */
+  onPreview: (startDate: string, firstPeriodHour: number) => void;
+  /** 確認の枠で確定した：この開始日と更新時刻に変える */
+  onSubmit: (startDate: string, firstPeriodHour: number) => void;
+}
+
+/**
+ * 開戦前夜（募集中・開始待ち）の開始日時の変更。卓を作るときと同じく、開始日と更新時刻（時）で指定する。
+ * 更新時刻を変えると、毎日の更新時刻も変わる（開始日時と毎日の更新時刻がずれないように、まとめて変える）。
+ * 押すとサーバーで試算し、変更後の開始日時と 1901 年春のメインフェイズの期限を確認してから変える
+ */
+export const StartForm = ({
+  current,
+  recruiting,
+  regulation,
+  now: fixedNow,
+  submitting,
+  previewing,
+  error,
+  preview,
+  onPreview,
+  onSubmit,
+}: StartFormProps) => {
+  const [currentDate, currentTime] = current.split(" ");
+  const currentHour = Number(currentTime.slice(0, 2));
+  const [date, setDate] = useState(currentDate);
+  const [hour, setHour] = useState(currentHour);
+  // 試算を頼んだ開始日時（確認の枠を出す値）。戻る・確定で消す
+  const [pending, setPending] = useState<string | null>(null);
+  const now = useNow(fixedNow);
+  const earliest = now == null ? null : earliestNextUpdate(now);
+  const startAt = date === "" ? "" : `${date} ${String(hour).padStart(2, "0")}:00`;
+  const problem =
+    date === ""
+      ? "開始日を入力してください"
+      : earliest != null && startAt < earliest
+        ? "開始日時は、今から 30 分より後を指定してください"
+        : null;
+  const unchanged = startAt === current;
+  const direction = startAt < current ? "前倒し" : "延長";
+  const busy = submitting || previewing;
+  const shown = pending != null && preview?.startAt === pending ? preview : null;
+  // 更新時刻が毎日の更新時刻として使われるのは、通常・定時進行の卓だけ
+  const daily =
+    regulation.duration_type === "normal" && regulation.progress_mode === "scheduled";
+  const reset = () => setPending(null);
+
+  return (
+    <section className={styles.section} aria-labelledby="start-title">
+      <h3 id="start-title" className={styles.title}>
+        開始日時
+      </h3>
+      <p className={styles.current}>今の設定：{formatDateTimeJa(current)}</p>
+      <form
+        className={styles.row}
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (problem || unchanged || busy) return;
+          setPending(startAt);
+          onPreview(date, hour);
+        }}
+      >
+        <label className="sr-only" htmlFor="start-date-input">
+          新しい開始日
+        </label>
+        <input
+          id="start-date-input"
+          type="date"
+          className={styles.input}
+          value={date}
+          min={earliest ? earliest.slice(0, 10) : undefined}
+          onChange={(e) => {
+            setDate(e.target.value);
+            reset();
+          }}
+        />
+        <span className={styles.row}>
+          <select
+            className={styles.input}
+            aria-label="新しい更新時刻（時）"
+            value={String(hour)}
+            onChange={(e) => {
+              setHour(Number(e.target.value));
+              reset();
+            }}
+          >
+            {HOURS.map((h) => (
+              <option key={h} value={String(h)}>
+                {h}
+              </option>
+            ))}
+          </select>
+          <span aria-hidden="true">時</span>
+        </span>
+        <button
+          type="submit"
+          className={styles.primary}
+          disabled={busy || !!problem || unchanged}
+        >
+          {previewing ? "確認中…" : submitting ? "変更中…" : `${direction}する`}
+        </button>
+      </form>
+      {problem && date !== "" && <p className={styles.hint}>{problem}</p>}
+      {shown && (
+        <ConfirmBox
+          confirmLabel={`${direction}する`}
+          onConfirm={() => {
+            onSubmit(date, hour);
+            reset();
+          }}
+          onCancel={reset}
+        >
+          <p>開始日時を {formatDateTimeJa(shown.startAt)} に{direction}します。</p>
+          {daily && hour !== currentHour && <p>毎日の更新時刻は {hour} 時になります。</p>}
+          {shown.followingUpdateAt && (
+            <FollowingLine
+              label="1901 年春のメインフェイズ"
+              from={shown.startAt}
+              following={shown.followingUpdateAt}
+              regulation={regulation}
+            />
+          )}
+        </ConfirmBox>
+      )}
+      {recruiting && (
+        <p className={styles.note}>この時刻までに 7 人そろわなければ、卓は中止になります。</p>
+      )}
+      <p className={styles.note}>
+        {daily
+          ? "更新時刻は、毎日のメインフェイズの更新時刻にもなります（変えると毎日の更新時刻も変わります）。"
+          : "更新時刻は、開始の時刻にだけ使われます。"}
+        延長も前倒しもできます。今から 30 分より後を指定してください。変更するとシステムメッセージで全員に知らされます。
+      </p>
+      {error && (
+        <p className={styles.error} role="alert">
+          {error}
         </p>
       )}
-      <div className={styles.buttons}>
-        <button type="button" className={styles.primary} onClick={onConfirm}>
-          {direction}する
-        </button>
-        <button type="button" className={styles.secondary} onClick={onCancel}>
-          戻る
-        </button>
-      </div>
-    </div>
+    </section>
   );
 };
 
