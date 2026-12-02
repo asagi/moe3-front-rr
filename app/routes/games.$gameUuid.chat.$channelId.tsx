@@ -437,15 +437,16 @@ export default function GameChatChannel({ loaderData }: Route.ComponentProps) {
   // 書きかけがあって移らなかったときの、書き込めなくなったフェイズの名前
   const [closedPhase, setClosedPhase] = useState<string | null>(null);
   useEffect(() => setClosedPhase(null), [channelId, season]);
-  const viewerPath = chatPath(gameUuid, null);
+  // 撤退・調整フェイズで移る先（最新のシーズンの命令画面）
+  const ordersPath = `/games/${gameUuid}/orders`;
 
   /**
-   * 撤退・調整フェイズになったら書き込めないので、ログビューアーに移る。
+   * 撤退・調整フェイズになったら書き込めないので、命令画面に移る（そのフェイズですることの画面）。
    * 書きかけがあるときは、消えないよう移らずに入力欄を止めてお知らせを出す（書きかけはコピーできる）
    */
   const closeByPhase = (phase: string) => {
     if (!hasDraftRef.current) {
-      void navigate(viewerPath);
+      void navigate(ordersPath);
       return;
     }
     setClosedPhase(phase);
@@ -625,7 +626,7 @@ export default function GameChatChannel({ loaderData }: Route.ComponentProps) {
               closedPhase ? (
                 <>
                   <span>{closedPhase}になりました</span>
-                  <Link to={viewerPath}>ログビューアーへ</Link>
+                  <Link to={ordersPath}>命令画面へ</Link>
                 </>
               ) : (
                 pendingSeason && (

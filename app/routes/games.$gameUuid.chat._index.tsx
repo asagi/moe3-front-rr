@@ -255,10 +255,10 @@ const ChannelIndex = ({
       onMessage: refresh,
       // シーズンが進んだら、最新シーズンのオープンチャンネルに移る
       onSeason: () => void navigate(chatPath(gameUuid, null, OPEN_CHANNEL_ID)),
-      // 撤退・調整フェイズになったら書き込めないので、ログビューアーに移る
+      // 撤退・調整フェイズになったら書き込めないので、命令画面に移る（そのフェイズですることの画面）
       onPhase: (phase) => {
         if (chatClosedPhaseLabel(phase))
-          void navigate(chatPath(gameUuid, null));
+          void navigate(`/games/${gameUuid}/orders`);
       },
     },
   );
