@@ -5,10 +5,14 @@
 // - < >：この列の 1 つ前・1 つ後（外交と命令が交互に入れ替わる）
 // - << >>：同じ画面のまま 1 つ前・1 つ後のシーズン
 // - |< >|：同じ画面のまま開戦前夜・最新のシーズン。
-//   ただし最新のフェイズがメインフェイズなら、外交と命令の画面の >| は最新のシーズンの
-//   外交の入口（チャンネル一覧。第三者はビューワー）にする（今することは外交なので）
+//   ただし外交と命令の画面の >| は、最新のフェイズですることの画面にする：
+//   撤退・調整フェイズなら最新のシーズンの命令画面、それ以外は最新のシーズンの
+//   外交の入口（オープンチャンネル。書き込めないときと第三者はログビューアー）。
+//   外交と命令の画面の > >> も、行き先が最新のシーズンなら >| と同じ行き先にする
+//   （最新のシーズンの、>| でない方の画面は、タブバーからだけ開く）
 // 行き先がないボタン、今のページと同じところへ行くボタン、
-// 行き先が |< >| と同じになる << >> は押せない（null）
+// 行き先が |< >| と同じになる << >> は押せない（null）。
+// 今のページと同じかは、パスとシーズンだけで比べる（フィルタなどのクエリの違いは見ない）
 
 /** シーズンを切り替えるページの種類 */
 export type SeasonPageKind = "chat" | "orders" | "calendar";
@@ -25,7 +29,7 @@ export interface SeasonNav {
   nextStep?: string | null;
   /** >>：1 つ後のシーズン（同じ画面） */
   next: string | null;
-  /** >|：最新のシーズン（同じ画面。最新がメインフェイズなら、外交と命令の画面からは外交の入口） */
+  /** >|：最新のシーズン（同じ画面。外交と命令の画面からは、最新のフェイズですることの画面） */
   latest: string | null;
 }
 
@@ -42,8 +46,10 @@ export interface SeasonNavInput {
   search: string;
   /** 命令画面を開けるか（開始前は開けない） */
   ordersEnabled: boolean;
-  /** 最新のフェイズがメインフェイズか（進行中の卓のみ） */
-  latestIsMain: boolean;
+  /** 最新のフェイズが撤退・調整フェイズか（進行中の卓のみ。>| を命令画面にする） */
+  latestIsOrders: boolean;
+  /** 最新のシーズンの外交の入口（オープンチャンネルかログビューアー。クエリなし） */
+  latestChatPath: string;
 }
 
 export const buildSeasonNav = ({
@@ -54,7 +60,8 @@ export const buildSeasonNav = ({
   pathname,
   search,
   ordersEnabled,
-  latestIsMain,
+  latestIsOrders,
+  latestChatPath,
 }: SeasonNavInput): SeasonNav | undefined => {
   const index = seasons.indexOf(season);
   if (index < 0) return undefined;
@@ -74,28 +81,48 @@ export const buildSeasonNav = ({
   const orders = (i: number) =>
     ordersEnabled ? href(i, `/games/${gameUuid}/orders`, "") : null;
 
-  const here = same(index);
+  /** 行き先の場所（パスとシーズン。フィルタなどのクエリは見ない） */
+  const placeOf = (to: string) => {
+    const url = new URL(to, "http://x");
+    return `${url.pathname}?${url.searchParams.get("season") ?? ""}`;
+  };
+  const here = placeOf(same(index));
   /** 今のページと同じところへ行くなら押せない */
-  const elsewhere = (to: string | null) => (to === here ? null : to);
+  const elsewhere = (to: string | null) =>
+    to != null && placeOf(to) === here ? null : to;
+  // 外交と命令の画面では、最新のシーズンへはフェイズですることの画面に行く
+  const latestTarget =
+    kind === "calendar"
+      ? same(latestIndex)
+      : latestIsOrders && ordersEnabled
+        ? orders(latestIndex)
+        : latestChatPath;
+  /** 外交と命令の画面の > >> は、行き先が最新のシーズンなら >| と同じ行き先にする */
+  const forward = (i: number, to: string | null) =>
+    kind !== "calendar" && i === latestIndex ? latestTarget : to;
   const first = elsewhere(same(0));
-  const latest = elsewhere(
-    kind !== "calendar" && latestIsMain ? chat(latestIndex) : same(latestIndex),
-  );
+  const latest = elsewhere(latestTarget);
   /** |< >| と同じところへ行くなら押せない */
   const notEdge = (to: string | null) =>
     to === first || to === latest ? null : to;
   const nav: SeasonNav = {
     first,
     prev: index > 0 ? notEdge(same(index - 1)) : null,
-    next: index < latestIndex ? notEdge(same(index + 1)) : null,
+    next:
+      index < latestIndex
+        ? notEdge(elsewhere(forward(index + 1, same(index + 1))))
+        : null,
     latest,
   };
   if (kind === "chat") {
     nav.prevStep = index > 0 ? orders(index - 1) : null;
-    nav.nextStep = orders(index);
+    nav.nextStep = elsewhere(forward(index, orders(index)));
   } else if (kind === "orders") {
     nav.prevStep = chat(index);
-    nav.nextStep = index < latestIndex ? chat(index + 1) : null;
+    nav.nextStep =
+      index < latestIndex
+        ? elsewhere(forward(index + 1, chat(index + 1)))
+        : null;
   }
   return nav;
 };

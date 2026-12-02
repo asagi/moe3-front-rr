@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { NavLink } from "react-router";
+import { NavLink, useLocation } from "react-router";
 import styles from "./GameNav.module.css";
 
 export interface GameTabBarProps {
@@ -17,8 +17,9 @@ export interface GameTabBarProps {
    */
   season?: string | null;
   /**
-   * チャットのタブのリンク先を、これに差し替える（最後に開いていたチャンネルに戻すため）。
-   * 指定しなければチャンネル一覧（ログビューアー）
+   * チャットのタブのリンク先を、これに差し替える
+   * （最後に開いていたチャンネルに戻すため・最新のシーズンのオープンチャンネルを開くため）。
+   * 指定しなければ /chat（チャンネル一覧かログビューアー）
    */
   chatTo?: string | null;
   /** チャットに未読の発言があるか（チャットのアイコンに印を付ける） */
@@ -79,32 +80,40 @@ const Tab = ({
   disabled?: boolean;
   /** アイコンの右上に印（未読など）を付ける */
   badge?: boolean;
-}) => (
-  <li>
-    {disabled ? (
-      <span
-        className={styles.tab}
-        role="link"
-        aria-disabled="true"
-        aria-label={label}
-        title={label}
-      >
-        {icon}
-      </span>
-    ) : (
-      <NavLink
-        to={to}
-        end={end}
-        className={styles.tab}
-        aria-label={label}
-        title={label}
-      >
-        {icon}
-        {badge && <span className={styles.badge} aria-hidden="true" />}
-      </NavLink>
-    )}
-  </li>
-);
+}) => {
+  const location = useLocation();
+  return (
+    <li>
+      {disabled ? (
+        <span
+          className={styles.tab}
+          role="link"
+          aria-disabled="true"
+          aria-label={label}
+          title={label}
+        >
+          {icon}
+        </span>
+      ) : (
+        <NavLink
+          to={to}
+          end={end}
+          className={styles.tab}
+          aria-label={label}
+          title={label}
+          // 今のページと同じところなら移らない（移り直すとスクロールの位置がいちばん上に戻るため）
+          onClick={(e) => {
+            if (to === `${location.pathname}${location.search}`)
+              e.preventDefault();
+          }}
+        >
+          {icon}
+          {badge && <span className={styles.badge} aria-hidden="true" />}
+        </NavLink>
+      )}
+    </li>
+  );
+};
 
 const Svg = ({ children }: { children: ReactNode }) => (
   <svg

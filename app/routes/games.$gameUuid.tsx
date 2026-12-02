@@ -4,7 +4,12 @@ import type { AdminViewpoints } from "~/components/admin-header/AdminHeader";
 import { GameHeader } from "~/components/game-nav/GameHeader";
 import { GameTabBar } from "~/components/game-nav/GameTabBar";
 import { isBoardEditable } from "~/lib/board";
-import { summarizeChannels, unreadCandidatesOf } from "~/lib/chat";
+import {
+  OPEN_CHANNEL_ID,
+  chatPath,
+  summarizeChannels,
+  unreadCandidatesOf,
+} from "~/lib/chat";
 import {
   loadReadState,
   loadSeasonMessages,
@@ -13,6 +18,7 @@ import {
 import {
   type GameDetail,
   POWERS,
+  chatClosedPhaseLabel,
   gameNumberLabel,
   isOffGameSeason,
   isRecruiting,
@@ -61,6 +67,7 @@ export const middleware: Route.MiddlewareFunction[] = [
 /** 卓ヘッダとタブバーの表示に使う情報 */
 export async function loader({ request, context }: Route.LoaderArgs) {
   const game = requireGame(context);
+  const viewer = await resolveChatViewer(context, game);
   return {
     gameUuid: game.game_uuid,
     numberLabel: gameNumberLabel(game),
@@ -84,8 +91,20 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     seasons: game.seasons,
     // 卓ヘッダにシーズンと並べて出す今のフェイズ名（現在のシーズンを見ているときだけ出す）
     phase: game.status === "in_progress" ? phaseLabel(game.phase_kind) : null,
-    // 卓ヘッダの >| の行き先を決める（メインフェイズなら外交の入口）
-    latestIsMain: game.status === "in_progress" && game.phase_kind === "main",
+    // 卓ヘッダの >| の行き先を決める（撤退・調整フェイズなら命令画面、それ以外は外交の入口）
+    latestIsOrders:
+      game.status === "in_progress" &&
+      chatClosedPhaseLabel(game.phase_kind) != null,
+    // 最新のシーズンの外交の入口。チャンネル一覧を使う人（参加者と管理者モード中の管理者）が
+    // 書き込めるシーズンにいればオープンチャンネル、そうでなければログビューアー
+    latestChatPath: chatPath(
+      game.game_uuid,
+      null,
+      viewer.kind === "channels" &&
+        isWritableSeason(game, game.seasons.at(-1) ?? null)
+        ? OPEN_CHANNEL_ID
+        : undefined,
+    ),
     // タブバーのチャットに未読の印を出すための材料
     chatUnread: await loadChatUnread(request, context, game),
     // 管理者用ヘッダの視点変更で選べる国（管理者モード中だけ）
@@ -160,7 +179,8 @@ const useSeasonNav = (
   season: string | null,
   seasons: string[],
   ordersEnabled: boolean,
-  latestIsMain: boolean,
+  latestIsOrders: boolean,
+  latestChatPath: string,
 ): SeasonNav | undefined => {
   const location = useLocation();
   if (kind == null || season == null) return undefined;
@@ -172,7 +192,8 @@ const useSeasonNav = (
     pathname: location.pathname,
     search: location.search,
     ordersEnabled,
-    latestIsMain,
+    latestIsOrders,
+    latestChatPath,
   });
 };
 
@@ -224,7 +245,8 @@ export default function GameLayout({ loaderData }: Route.ComponentProps) {
     loaderData.season,
     loaderData.seasons,
     loaderData.ordersEnabled,
-    loaderData.latestIsMain,
+    loaderData.latestIsOrders,
+    loaderData.latestChatPath,
   );
   const unreadCounts = useUnreadCounts(
     loaderData.gameUuid,
@@ -267,8 +289,9 @@ export default function GameLayout({ loaderData }: Route.ComponentProps) {
         maintenanceEnabled={loaderData.maintenanceEnabled}
         // 過去のシーズンを見ているときは、カレンダー・チャット・命令のあいだでシーズンを引き継ぐ
         season={seasonal ? seasonParam : null}
-        // ほかのタブからチャットに戻ったら、最後に開いていたチャンネルを開く
-        chatTo={chatTo}
+        // ほかのタブからチャットに戻ったら、最後に開いていたチャンネルを開く。
+        // 最新のシーズンで初めて開くときは外交の入口（オープンチャンネルかログビューアー）
+        chatTo={chatTo ?? (seasonal && seasonParam ? null : loaderData.latestChatPath)}
         chatUnread={Object.keys(unreadCounts).length > 0}
       />
     </div>

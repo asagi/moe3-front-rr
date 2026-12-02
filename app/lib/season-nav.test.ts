@@ -3,6 +3,7 @@ import { type SeasonNavInput, buildSeasonNav } from "~/lib/season-nav";
 
 const G = "g1";
 const seasons = ["ready", "1901s", "1901f", "1902s", "1902f"];
+const OPEN = `/games/${G}/chat/open`;
 
 const nav = (o: Partial<SeasonNavInput> & Pick<SeasonNavInput, "kind" | "season">) =>
   buildSeasonNav({
@@ -11,7 +12,8 @@ const nav = (o: Partial<SeasonNavInput> & Pick<SeasonNavInput, "kind" | "season"
     pathname: o.kind === "orders" ? `/games/${G}/orders` : `/games/${G}/chat/efg`,
     search: "",
     ordersEnabled: true,
-    latestIsMain: false,
+    latestIsOrders: false,
+    latestChatPath: OPEN,
     ...o,
   });
 
@@ -24,7 +26,8 @@ describe("buildSeasonNav", () => {
       nextStep: `/games/${G}/orders?season=1901f`,
       // 1 つ後（1902 年春）は最新ではないので押せる
       next: `/games/${G}/chat/efg?season=1902s`,
-      latest: `/games/${G}/chat/efg`,
+      // 最新のシーズンへは、同じチャンネルではなくオープンチャンネルへ
+      latest: OPEN,
     });
   });
 
@@ -35,7 +38,7 @@ describe("buildSeasonNav", () => {
       prevStep: `/games/${G}/chat?season=1901f`,
       nextStep: `/games/${G}/chat?season=1902s`,
       next: `/games/${G}/orders?season=1902s`,
-      latest: `/games/${G}/orders`,
+      latest: OPEN,
     });
   });
 
@@ -51,34 +54,17 @@ describe("buildSeasonNav", () => {
     expect([n?.first, n?.prev, n?.prevStep]).toEqual([null, null, null]);
   });
 
-  it("最新の 1 つ前の命令：>> は >| と同じなので押せない。> は最新の外交", () => {
-    const n = nav({ kind: "orders", season: "1902s" });
-    expect(n?.next).toBeNull();
-    expect(n?.latest).toBe(`/games/${G}/orders`);
-    expect(n?.nextStep).toBe(`/games/${G}/chat`);
-  });
-
-  it("最新の命令：> >> >| は押せない", () => {
-    const n = nav({ kind: "orders", season: "1902f" });
-    expect([n?.nextStep, n?.next, n?.latest]).toEqual([null, null, null]);
-  });
-
-  it("最新の外交：>> >| は押せず、> は押せる", () => {
-    const n = nav({ kind: "chat", season: "1902f" });
-    expect([n?.next, n?.latest]).toEqual([null, null]);
-    expect(n?.nextStep).toBe(`/games/${G}/orders`);
-  });
-
   it("開始前の卓：命令画面へのボタンは押せない", () => {
     const n = buildSeasonNav({
       gameUuid: G,
       kind: "chat",
       seasons: ["ready"],
       season: "ready",
-      pathname: `/games/${G}/chat/open`,
+      pathname: OPEN,
       search: "",
       ordersEnabled: false,
-      latestIsMain: false,
+      latestIsOrders: false,
+      latestChatPath: OPEN,
     });
     expect(n).toEqual({
       first: null,
@@ -94,81 +80,126 @@ describe("buildSeasonNav", () => {
     const n = nav({
       kind: "chat",
       season: "1901f",
-      pathname: `/games/${G}/chat/open`,
+      pathname: OPEN,
       search: "?season=1901f&hide=system",
     });
-    expect(n?.prev).toBe(`/games/${G}/chat/open?season=1901s&hide=system`);
+    expect(n?.prev).toBe(`${OPEN}?season=1901s&hide=system`);
     expect(n?.nextStep).toBe(`/games/${G}/orders?season=1901f`);
-  });
-
-  it("カレンダーには < > を出さない", () => {
-    const n = buildSeasonNav({
-      gameUuid: G,
-      kind: "calendar",
-      seasons,
-      season: "1901f",
-      pathname: `/games/${G}/calendar`,
-      search: "",
-      ordersEnabled: true,
-      latestIsMain: true,
-    });
-    expect(n?.prevStep).toBeUndefined();
-    expect(n?.nextStep).toBeUndefined();
-    expect(n?.prev).toBe(`/games/${G}/calendar?season=1901s`);
-  });
-
-  describe("最新がメインフェイズのとき、>| は外交の入口（チャンネル一覧・ビューワー）", () => {
-    it("過去のシーズンの命令画面から", () => {
-      const n = nav({ kind: "orders", season: "1901f", latestIsMain: true });
-      expect(n?.latest).toBe(`/games/${G}/chat`);
-      // >> は最新のシーズンの命令画面で、>| と行き先が違うので押せる
-      expect(nav({ kind: "orders", season: "1902s", latestIsMain: true })?.next).toBe(
-        `/games/${G}/orders`,
-      );
-    });
-
-    it("最新のシーズンの命令画面からも押せる", () => {
-      expect(nav({ kind: "orders", season: "1902f", latestIsMain: true })?.latest).toBe(
-        `/games/${G}/chat`,
-      );
-    });
-
-    it("チャンネルを開いていても、同じチャンネルではなく外交の入口へ", () => {
-      const n = nav({ kind: "chat", season: "1901f", latestIsMain: true, search: "?season=1901f" });
-      expect(n?.latest).toBe(`/games/${G}/chat`);
-      expect(n?.next).toBe(`/games/${G}/chat/efg?season=1902s`);
-      // 最新のシーズンのチャンネル画面からも、チャンネル一覧へ移れる
-      expect(nav({ kind: "chat", season: "1902f", latestIsMain: true })?.latest).toBe(
-        `/games/${G}/chat`,
-      );
-    });
-
-    it("最新のシーズンのチャンネル一覧にいれば押せない", () => {
-      const n = nav({
-        kind: "chat",
-        season: "1902f",
-        latestIsMain: true,
-        pathname: `/games/${G}/chat`,
-      });
-      expect(n?.latest).toBeNull();
-    });
-
-    it("カレンダーは同じ画面のまま", () => {
-      const n = buildSeasonNav({
-        gameUuid: G,
-        kind: "calendar",
-        seasons,
-        season: "1901f",
-        pathname: `/games/${G}/calendar`,
-        search: "",
-        ordersEnabled: true,
-        latestIsMain: true,
-      });
-      expect(n?.latest).toBe(`/games/${G}/calendar`);
-    });
   });
 
   it("一覧にないシーズンなら undefined", () => {
     expect(nav({ kind: "chat", season: "1999s" })).toBeUndefined();
+  });
+
+  describe("撤退・調整フェイズ以外：>| と、最新のシーズンへの > >> はオープンチャンネル", () => {
+    it("最新の 1 つ前の命令：> >> は >| と同じ（>> は押せない）", () => {
+      const n = nav({ kind: "orders", season: "1902s" });
+      expect(n?.latest).toBe(OPEN);
+      expect(n?.nextStep).toBe(OPEN);
+      expect(n?.next).toBeNull();
+    });
+
+    it("最新の 1 つ前の外交：>> は >| と同じなので押せない", () => {
+      const n = nav({ kind: "chat", season: "1902s", search: "?season=1902s" });
+      expect(n?.latest).toBe(OPEN);
+      expect(n?.next).toBeNull();
+      expect(n?.nextStep).toBe(`/games/${G}/orders?season=1902s`);
+    });
+
+    it("最新の命令：> >> は押せず、>| はオープンチャンネル", () => {
+      const n = nav({ kind: "orders", season: "1902f" });
+      expect([n?.nextStep, n?.next]).toEqual([null, null]);
+      expect(n?.latest).toBe(OPEN);
+    });
+
+    it("最新のほかのチャンネル：> >| はオープンチャンネル（命令画面へは行かない）", () => {
+      const n = nav({ kind: "chat", season: "1902f" });
+      expect(n?.latest).toBe(OPEN);
+      expect(n?.nextStep).toBe(OPEN);
+      expect(n?.next).toBeNull();
+    });
+
+    it("最新のチャンネル一覧：> >| はオープンチャンネル", () => {
+      const n = nav({ kind: "chat", season: "1902f", pathname: `/games/${G}/chat` });
+      expect(n?.latest).toBe(OPEN);
+      expect(n?.nextStep).toBe(OPEN);
+    });
+
+    it("最新のオープンチャンネルにいれば > >> >| は押せない（フィルタ中も）", () => {
+      const n = nav({ kind: "chat", season: "1902f", pathname: OPEN, search: "?hide=system" });
+      expect([n?.nextStep, n?.next, n?.latest]).toEqual([null, null, null]);
+    });
+
+    it("第三者（外交の入口がログビューアー）：最新のログビューアーにいれば押せない", () => {
+      const viewer = `/games/${G}/chat`;
+      const n = nav({
+        kind: "chat",
+        season: "1902f",
+        pathname: viewer,
+        search: "?pov=g",
+        latestChatPath: viewer,
+      });
+      expect([n?.nextStep, n?.next, n?.latest]).toEqual([null, null, null]);
+      expect(nav({ kind: "orders", season: "1902s", latestChatPath: viewer })?.nextStep).toBe(
+        viewer,
+      );
+    });
+  });
+
+  describe("撤退・調整フェイズ：>| と、最新のシーズンへの > >> は命令画面", () => {
+    it("過去のシーズンの外交から", () => {
+      const n = nav({ kind: "chat", season: "1901f", latestIsOrders: true });
+      expect(n?.latest).toBe(`/games/${G}/orders`);
+    });
+
+    it("最新の 1 つ前の命令：> は最新の命令画面、>> は >| と同じなので押せない", () => {
+      const n = nav({ kind: "orders", season: "1902s", latestIsOrders: true });
+      expect(n?.nextStep).toBe(`/games/${G}/orders`);
+      expect(n?.next).toBeNull();
+      expect(n?.latest).toBe(`/games/${G}/orders`);
+    });
+
+    it("最新の外交（ログビューアー）：> >| は最新の命令画面", () => {
+      const n = nav({
+        kind: "chat",
+        season: "1902f",
+        pathname: `/games/${G}/chat`,
+        latestIsOrders: true,
+      });
+      expect(n?.nextStep).toBe(`/games/${G}/orders`);
+      expect(n?.latest).toBe(`/games/${G}/orders`);
+    });
+
+    it("最新の命令にいれば > >> >| は押せない", () => {
+      const n = nav({ kind: "orders", season: "1902f", latestIsOrders: true });
+      expect([n?.nextStep, n?.next, n?.latest]).toEqual([null, null, null]);
+    });
+  });
+
+  describe("カレンダー", () => {
+    const calendar = (season: string) =>
+      buildSeasonNav({
+        gameUuid: G,
+        kind: "calendar",
+        seasons,
+        season,
+        pathname: `/games/${G}/calendar`,
+        search: season === "1902f" ? "" : `?season=${season}`,
+        ordersEnabled: true,
+        latestIsOrders: true,
+        latestChatPath: OPEN,
+      });
+
+    it("< > を出さない", () => {
+      const n = calendar("1901f");
+      expect(n?.prevStep).toBeUndefined();
+      expect(n?.nextStep).toBeUndefined();
+      expect(n?.prev).toBe(`/games/${G}/calendar?season=1901s`);
+    });
+
+    it(">| は同じ画面のまま", () => {
+      expect(calendar("1901f")?.latest).toBe(`/games/${G}/calendar`);
+      expect(calendar("1902f")?.latest).toBeNull();
+    });
   });
 });
