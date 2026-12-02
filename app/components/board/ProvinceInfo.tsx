@@ -5,7 +5,7 @@ import { POWER_LABELS, type PowerCode } from "~/lib/game";
 import styles from "./ProvinceInfo.module.css";
 
 /** 地域にいるユニット（撤退フェイズでは、敗退したユニットと攻めてきたユニットが並ぶ） */
-export type ProvinceInfoUnit = BoardUnit & { dislodged?: boolean };
+export type ProvinceInfoUnit = BoardUnit & { dislodged?: boolean; disbanded?: boolean };
 
 export interface ProvinceInfoProps {
   province: Province;
@@ -44,9 +44,10 @@ export const ProvinceInfo = ({ province, owner, units, onClose, actions }: Provi
         ) : (
           <ul>
             {units.map((unit) => (
-              <li key={`${unit.power}-${unit.location}-${unit.dislodged ? "d" : ""}`}>
+              <li key={`${unit.power}-${unit.location}-${unit.dislodged ? "d" : ""}${unit.disbanded ? "x" : ""}`}>
                 {unitNotation(unit)}
                 {unit.dislodged && <span className={styles.dislodged}>敗退</span>}
+                {unit.disbanded && <span className={styles.disbanded}>解体</span>}
               </li>
             ))}
           </ul>

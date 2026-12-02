@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { BoardUnit } from "~/lib/board";
 import type { ResultOrder, SeasonResult } from "~/lib/orders";
-import { arrowOrdersOf, dislodgerLocations } from "~/lib/result-map";
+import {
+  arrowOrdersOf,
+  disbandedInAdjustment,
+  dislodgerLocations,
+} from "~/lib/result-map";
 
 const order = (o: Partial<ResultOrder> & Pick<ResultOrder, "power" | "location" | "order_kind">): ResultOrder => ({
   unit_kind: "a",
@@ -89,5 +93,37 @@ describe("dislodgerLocations", () => {
     const disband = order({ power: "f", location: "bur", order_kind: "disband", status: "unresolved" });
     const units = after.filter((u) => u.location !== "bur");
     expect(dislodgerLocations(season({ status: "closed", orders: [disband] }), units).size).toBe(0);
+  });
+});
+
+describe("disbandedInAdjustment", () => {
+  it("調整フェイズが締め切られたら、解体されたユニットを返す", () => {
+    const result = season(
+      { status: "closed", orders: [] },
+      {
+        status: "closed",
+        orders: [
+          order({ power: "f", location: "mar", order_kind: "disband", status: "valid" }),
+          order({ power: "g", location: "kie", unit_kind: "f", order_kind: "build", status: "valid" }),
+        ],
+      },
+    );
+    expect(disbandedInAdjustment(result)).toEqual([{ power: "f", kind: "a", location: "mar" }]);
+  });
+
+  it("調整フェイズ中は返さない", () => {
+    const result = season(
+      { status: "closed", orders: [] },
+      { status: "open", orders: [order({ power: "f", location: "mar", order_kind: "disband", status: "valid" })] },
+    );
+    expect(disbandedInAdjustment(result)).toEqual([]);
+  });
+
+  it("無効な解体は返さない", () => {
+    const result = season(
+      { status: "closed", orders: [] },
+      { status: "closed", orders: [order({ power: "f", location: "mar", order_kind: "disband", status: "invalid" })] },
+    );
+    expect(disbandedInAdjustment(result)).toEqual([]);
   });
 });
