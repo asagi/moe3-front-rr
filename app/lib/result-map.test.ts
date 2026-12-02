@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import type { BoardUnit } from "~/lib/board";
 import type { ResultOrder, SeasonResult } from "~/lib/orders";
-import { arrowOrdersOf } from "~/lib/result-map";
+import { arrowOrdersOf, dislodgerLocations } from "~/lib/result-map";
 
 const order = (o: Partial<ResultOrder> & Pick<ResultOrder, "power" | "location" | "order_kind">): ResultOrder => ({
   unit_kind: "a",
@@ -60,5 +61,33 @@ describe("arrowOrdersOf", () => {
     expect(
       arrowOrdersOf({ main_phase: { status: "open", orders: [] }, retreat_phase: null, adjustment_phase: null }),
     ).toEqual([]);
+  });
+});
+
+describe("dislodgerLocations", () => {
+  const after: BoardUnit[] = [
+    { power: "g", kind: "a", location: "bur" },
+    { power: "g", kind: "a", location: "ruh" },
+    { power: "f", kind: "a", location: "mar" },
+    { power: "e", kind: "f", location: "nth" },
+  ];
+
+  it("撤退フェイズのあと、撃退して移動したユニットの位置を返す", () => {
+    const disband = order({ power: "f", location: "bur", order_kind: "disband", status: "unresolved" });
+    expect([...dislodgerLocations(season({ status: "closed", orders: [disband] }), after)]).toEqual(["bur"]);
+  });
+
+  it("撤退フェイズ中は返さない", () => {
+    expect(dislodgerLocations(season({ status: "open", orders: [] }), after).size).toBe(0);
+  });
+
+  it("撃退のない移動（空いた地域への移動）は返さない", () => {
+    expect(dislodgerLocations(season({ status: "closed", orders: [] }), after).size).toBe(0);
+  });
+
+  it("調整フェイズで解体されて地図にいなければ返さない", () => {
+    const disband = order({ power: "f", location: "bur", order_kind: "disband", status: "unresolved" });
+    const units = after.filter((u) => u.location !== "bur");
+    expect(dislodgerLocations(season({ status: "closed", orders: [disband] }), units).size).toBe(0);
   });
 });
