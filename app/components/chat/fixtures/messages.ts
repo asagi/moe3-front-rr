@@ -253,3 +253,25 @@ export const noticeMessages: ChatMessage[] = [
     notice: { type: "solo", params: { power: "f" } },
   }),
 ];
+
+/** 地名略号を含む発言（オープン・密談・独り言の吹き出しでのハイライトの確認用） */
+export const provinceCodeMessages: ChatMessage[] = [
+  message({
+    sender: "g",
+    context: "春は A Mun - Bur、A Ber - Kie で行きます。Paris には手を出しません。",
+    created_at: "2026-11-24 09:10",
+  }),
+  message({
+    sender: "f",
+    kind: "confidential",
+    recipients: ["e", "g"],
+    context: "F Bre - Mid、A Par - Pic。\nStP(SC) は放っておいていい？",
+    created_at: "2026-11-24 09:20",
+  }),
+  message({
+    sender: "f",
+    kind: "personal",
+    context: "bel を秋に取る。https://example.com/par/bur は参考にしない",
+    created_at: "2026-11-24 09:30",
+  }),
+];
