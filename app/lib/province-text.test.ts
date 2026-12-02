@@ -34,6 +34,13 @@ describe("splitProvinceCodes", () => {
     ]);
   });
 
+  it("海岸の区分の括弧の形（サイトの表記）もまとめて 1 つにする", () => {
+    expect(codes("F StP(SC) - Bot")).toEqual([
+      ["StP(SC)", "stp"],
+      ["Bot", "bot"],
+    ]);
+  });
+
   it("URL の中は対象外", () => {
     expect(codes("https://example.com/par/bur を見て Bur")).toEqual([["Bur", "bur"]]);
   });

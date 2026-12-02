@@ -10,10 +10,10 @@ const BASE_CODES = (boardDefaults.provinces as Province[])
   .map((p) => p.code)
   .filter((code) => !code.includes("_"));
 
-// 略号（大文字・小文字は区別しない）。海岸の区分（Spa/nc、StP/sc、Bul/ec）はまとめて 1 つにする。
+// 略号（大文字・小文字は区別しない）。海岸の区分（Spa/nc、StP(SC)、Bul_ec）はまとめて 1 つにする。
 // 前後が英数字なら一致させない（Paris の Par、warm の war は対象外）。日本語に挟まれていれば一致する
 const CODE_PATTERN = new RegExp(
-  `(?<![A-Za-z0-9])(${BASE_CODES.join("|")})(?:[/_](?:nc|sc|ec))?(?![A-Za-z0-9])`,
+  `(?<![A-Za-z0-9])(${BASE_CODES.join("|")})(?:[/_](?:nc|sc|ec)|\\((?:nc|sc|ec)\\))?(?![A-Za-z0-9])`,
   "gi",
 );
 

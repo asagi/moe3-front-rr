@@ -8,6 +8,7 @@ import { channelMessages } from "~/lib/chat";
 import {
   ghostMessages,
   noticeMessages,
+  provinceCodeMessages,
   readyMessages,
   springMessages,
 } from "./fixtures/messages";
@@ -183,5 +184,24 @@ export const Notices: Story = {
     await expect(
       canvas.getByText("未来の種類のお知らせです。"),
     ).toBeInTheDocument();
+  },
+};
+
+/**
+ * 発言の本文の中の地名略号をハイライトする（オープン・密談・独り言のどの吹き出しでも）。
+ * マウスを乗せると地名が出る。英単語の一部（Paris）と URL の中は対象外
+ */
+export const ProvinceCodes: Story = {
+  args: {
+    messages: channelMessages(provinceCodeMessages, "open", "f"),
+    channelHref: (id: string) => `/games/demo/chat/${id}`,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByTitle("Burgundy / ブルゴーニュ")).toHaveTextContent("Bur");
+    await expect(canvas.getByTitle(/サンクトペテルブルク/)).toHaveTextContent("StP(SC)");
+    await expect(canvas.getByTitle(/ベルギー/)).toHaveTextContent("bel");
+    // Paris の Par と、URL の中の par・bur はハイライトしない
+    await expect(canvas.getAllByTitle(/パリ/)).toHaveLength(1);
   },
 };
