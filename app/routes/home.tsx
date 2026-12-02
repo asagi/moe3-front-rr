@@ -35,22 +35,18 @@ export default function Home() {
         <BoardWithInfo />
         {titleOpen && <TitleOverlay onClose={() => setTitleOpen(false)} />}
       </div>
-      <div className="px-4 pt-6 text-center">
+      {/* タイトルのすぐ下に歓迎メッセージ（ログインの説明を含む） */}
+      <Greeting />
+      {/* いちばんの入口なので、サイトの色で塗りつぶして目立たせる。連絡先とのあいだは広めに空ける */}
+      <div className="w-full px-4 pb-14 text-center">
         <Link
           to="/games"
-          className="inline-block rounded-full px-5 py-3 text-sm leading-none font-bold text-gray-700 shadow-[inset_0_0_0_1px_rgb(0_0_0/0.15)] hover:bg-white"
+          className="inline-flex w-full max-w-80 items-center justify-center gap-2 rounded-full bg-brand px-6 py-4 text-base leading-none font-bold text-white shadow-md transition-colors hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
           稼働中の卓を見る
+          <span aria-hidden="true">→</span>
         </Link>
-        {/* ログインには Discord の identify スコープ（ユーザー名とアイコン）だけを使う */}
-        <p className="mx-auto mt-3 max-w-sm text-xs leading-relaxed text-gray-500">
-          {"卓への参加には Discord アカウントでのログインが必要ですが、" +
-            "ユーザー名とアバター（アイコン）を取得する以外には使用されません。"}
-          <br />
-          ゲーム自体はこのサイト内で完結します。
-        </p>
       </div>
-      <Greeting />
       <Contact />
     </>
   );
