@@ -20,6 +20,7 @@ const game = (overrides: Partial<GameSummary>): GameSummary => ({
   },
   player_count: 7,
   is_owner: false,
+  is_private: false,
   ...overrides,
 });
 
@@ -48,6 +49,7 @@ export const Default: Story = {
         season: null,
         next_update_at: null,
         player_count: 3,
+        is_private: true,
         regulation: {
           face_type: "flags",
           progress_mode: "consensus",
@@ -65,6 +67,8 @@ export const Default: Story = {
       "/games/a/enter",
     );
     await expect(canvas.getByRole("link", { name: /番号未定/ })).toBeInTheDocument();
+    // 鍵卓の行にだけ鍵の印が出る
+    await expect(canvas.getAllByRole("img", { name: "鍵卓" })).toHaveLength(1);
   },
 };
 

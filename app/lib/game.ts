@@ -29,6 +29,8 @@ export interface GameSummary {
   player_count: number;
   /** リクエスト者がその卓の卓主か（未認証時は false） */
   is_owner: boolean;
+  /** 鍵卓か */
+  is_private: boolean;
 }
 
 /** 1 卓あたりの最大人数 */

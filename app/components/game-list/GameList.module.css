@@ -32,8 +32,19 @@
 }
 
 .title {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-weight: 700;
   font-size: 15px;
+}
+
+/* 鍵卓の印 */
+.lock {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  color: var(--color-gray-500);
 }
 
 .status {
