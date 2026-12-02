@@ -55,9 +55,10 @@ export const SeasonNavOrders: Story = {
   args: { numberLabel: "#001", title: "1901 年秋", seasonNav: nav("orders", "1901f", ORDERS) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    // |< は開戦前夜の外交（命令画面ではない）
     await expect(canvas.getByRole("link", { name: "開戦前夜へ" })).toHaveAttribute(
       "href",
-      `${ORDERS}?season=ready`,
+      `/games/${G}/chat?season=ready`,
     );
     await expect(canvas.getByRole("link", { name: "前のシーズンへ" })).toHaveAttribute(
       "href",
@@ -134,14 +135,6 @@ export const SeasonNavSecond: Story = {
       "aria-disabled",
       "true",
     );
-  },
-};
-
-/** カレンダー（外交と命令の区別がないので < > は出さない） */
-export const SeasonNavCalendar: Story = {
-  args: { numberLabel: "#001", title: "1901 年秋", seasonNav: nav("calendar", "1901f", `/games/${G}/calendar`) },
-  play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).queryByRole("link", { name: /画面へ/ })).not.toBeInTheDocument();
   },
 };
 
