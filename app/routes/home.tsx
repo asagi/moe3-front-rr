@@ -35,10 +35,8 @@ export default function Home() {
         <BoardWithInfo />
         {titleOpen && <TitleOverlay onClose={() => setTitleOpen(false)} />}
       </div>
-      {/* タイトルのすぐ下に歓迎メッセージ（ログインの説明を含む） */}
-      <Greeting />
-      {/* いちばんの入口なので、サイトの色で塗りつぶして目立たせる。連絡先とのあいだは広めに空ける */}
-      <div className="w-full px-4 pb-14 text-center">
+      {/* いちばんの入口なので、地図のすぐ下に置き、サイトの色で塗りつぶして目立たせる */}
+      <div className="w-full px-4 pt-6 text-center">
         <Link
           to="/games"
           className="inline-flex w-full max-w-80 items-center justify-center gap-2 rounded-full bg-brand px-6 py-4 text-base leading-none font-bold text-white shadow-md transition-colors hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
@@ -47,7 +45,12 @@ export default function Home() {
           <span aria-hidden="true">→</span>
         </Link>
       </div>
-      <Contact />
+      {/* 歓迎メッセージ（ログインの説明を含む） */}
+      <Greeting />
+      {/* 連絡先とのあいだは広めに空ける */}
+      <div className="w-full pt-6">
+        <Contact />
+      </div>
     </>
   );
 }
