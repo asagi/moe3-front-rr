@@ -35,8 +35,9 @@ export const Started: Story = {
 
 const G = "00000000-0000-0000-0000-000000000001";
 const SEASONS = ["ready", "1901s", "1901f", "1902s"];
-/** 画面の種類とシーズンから、レイアウトと同じ決め方でリンク先を作る */
-const nav = (kind: SeasonPageKind, season: string, pathname: string, latestIsMain = false) =>
+const OPEN = `/games/${G}/chat/open`;
+/** 画面の種類とシーズンから、レイアウトと同じ決め方でリンク先を作る（参加者として） */
+const nav = (kind: SeasonPageKind, season: string, pathname: string, latestIsOrders = false) =>
   buildSeasonNav({
     gameUuid: G,
     kind,
@@ -45,7 +46,8 @@ const nav = (kind: SeasonPageKind, season: string, pathname: string, latestIsMai
     pathname,
     search: season === SEASONS.at(-1) ? "" : `?season=${season}`,
     ordersEnabled: true,
-    latestIsMain,
+    latestIsOrders,
+    latestChatPath: OPEN,
   });
 
 /** 命令画面で過去のシーズンを見ている（|< << < [シーズン] > >> >|） */
@@ -61,24 +63,24 @@ export const SeasonNavOrders: Story = {
       "href",
       `${ORDERS}?season=1901s`,
     );
-    // < はこのシーズンの外交、> は次のシーズンの外交
+    // < はこのシーズンの外交、> は次のシーズン（最新）なので >| と同じオープンチャンネル
     await expect(canvas.getAllByRole("link", { name: "外交画面へ" }).map((a) => a.getAttribute("href"))).toEqual([
       `/games/${G}/chat?season=1901f`,
-      `/games/${G}/chat`,
+      OPEN,
     ]);
     // 次のシーズンが最新なので、>> は >| と同じになり押せない
     await expect(canvas.getByRole("link", { name: "次のシーズンへ" })).toHaveAttribute("aria-disabled", "true");
-    await expect(canvas.getByRole("link", { name: "最新のシーズンへ" })).toHaveAttribute("href", ORDERS);
+    await expect(canvas.getByRole("link", { name: "最新のシーズンへ" })).toHaveAttribute("href", OPEN);
   },
 };
 
-/** 最新がメインフェイズのとき、命令画面の >| は最新のシーズンの外交の入口（チャンネル一覧） */
-export const SeasonNavLatestMain: Story = {
-  args: { numberLabel: "#001", title: "1902 年春", seasonNav: nav("orders", "1902s", ORDERS, true) },
+/** 最新が撤退・調整フェイズのとき、>| は最新のシーズンの命令画面 */
+export const SeasonNavLatestRetreat: Story = {
+  args: { numberLabel: "#001", title: "1901 年秋", seasonNav: nav("orders", "1901f", ORDERS, true) },
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByRole("link", { name: "最新のシーズンへ" })).toHaveAttribute(
       "href",
-      `/games/${G}/chat`,
+      ORDERS,
     );
   },
 };
@@ -96,11 +98,23 @@ export const SeasonNavChat: Story = {
   },
 };
 
-/** 最新のシーズンの命令画面（後ろへのボタンはすべてグレーアウト） */
-export const SeasonNavLatest: Story = {
+/** 最新のシーズンの命令画面（タブバーから開く）。> >> は押せず、>| はオープンチャンネル */
+export const SeasonNavLatestOrders: Story = {
   args: { numberLabel: "#001", title: "1902 年春", seasonNav: nav("orders", "1902s", ORDERS) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    await expect(canvas.getByRole("link", { name: "次のシーズンへ" })).toHaveAttribute("aria-disabled", "true");
+    await expect(canvas.getByRole("link", { name: "最新のシーズンへ" })).toHaveAttribute("href", OPEN);
+  },
+};
+
+/** 最新のシーズンのオープンチャンネル（後ろへのボタンはすべてグレーアウト） */
+export const SeasonNavLatest: Story = {
+  args: { numberLabel: "#001", title: "1902 年春", seasonNav: nav("chat", "1902s", OPEN) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    // > は最新のシーズンの命令画面へは行かない（命令画面はタブバーから開く）
+    await expect(canvas.getAllByRole("link", { name: "命令画面へ" })[1]).toHaveAttribute("aria-disabled", "true");
     await expect(canvas.getByRole("link", { name: "次のシーズンへ" })).toHaveAttribute("aria-disabled", "true");
     await expect(canvas.getByRole("link", { name: "最新のシーズンへ" })).not.toHaveAttribute("href");
   },
@@ -136,7 +150,7 @@ export const WithPhase: Story = {
     numberLabel: "#001",
     title: "1902 年春",
     phase: "撤退フェイズ",
-    seasonNav: nav("orders", "1902s", ORDERS),
+    seasonNav: nav("orders", "1902s", ORDERS, true),
   },
   play: async ({ canvasElement }) => {
     await expect(
