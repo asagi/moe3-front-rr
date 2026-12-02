@@ -8,6 +8,8 @@
   font-size: 13px;
   text-align: center;
   overflow-wrap: anywhere;
+  /* 撤退・調整フェイズの文言は「〜フェイズです。」のあとで改行する */
+  white-space: pre-line;
 }
 
 /* ---- 自国のまとめ ---- */

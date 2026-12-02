@@ -209,7 +209,8 @@ const subPhaseLabel = (phaseKind: PhaseKind) =>
 /**
  * システムメッセージ枠の文言。出すものがなければ null。
  * - メインフェイズ：次回更新時刻
- * - 撤退・調整フェイズ：操作が必要な国には「何時までに操作してね」、ほかの国には「ほかの人を待ってね」
+ * - 撤退・調整フェイズ：操作が必要な国には「何時までに操作してね」、ほかの国には「ほかの人を待ってね」。
+ *   「〜フェイズです。」のあとで改行する（\n。枠は white-space: pre-line）
  */
 export const orderSystemMessage = ({
   game,
@@ -227,13 +228,13 @@ export const orderSystemMessage = ({
   }
   if (needsAction === true) {
     return deadline
-      ? `${sub}です。${deadline} までに命令を確定してください`
+      ? `${sub}です。\n${deadline} までに命令を確定してください`
       : `${sub}です。命令を確定してください`;
   }
   if (needsAction === false) {
-    return `${sub}です。あなたの国は操作がありません。ほかの国の操作が終わるまでお待ちください`;
+    return `${sub}です。\nあなたの国は操作がありません。ほかの国の操作が終わるまでお待ちください`;
   }
-  return deadline ? `${sub}です。次回更新は ${deadline} です` : `${sub}です`;
+  return deadline ? `${sub}です。\n次回更新は ${deadline} です` : `${sub}です`;
 };
 
 /* ---- 命令の取得・確定（GET / PUT /games/{uuid}/orders） ---- */
