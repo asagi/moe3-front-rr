@@ -68,8 +68,8 @@ export const SeasonNavOrders: Story = {
       `/games/${G}/chat?season=1901f`,
       OPEN,
     ]);
-    // 次のシーズンが最新なので、>> は >| と同じになり押せない
-    await expect(canvas.getByRole("link", { name: "次のシーズンへ" })).toHaveAttribute("aria-disabled", "true");
+    // 次のシーズンが最新なので、>> も >| と同じオープンチャンネル
+    await expect(canvas.getByRole("link", { name: "次のシーズンへ" })).toHaveAttribute("href", OPEN);
     await expect(canvas.getByRole("link", { name: "最新のシーズンへ" })).toHaveAttribute("href", OPEN);
   },
 };
@@ -98,13 +98,14 @@ export const SeasonNavChat: Story = {
   },
 };
 
-/** 最新のシーズンの命令画面（タブバーから開く）。> >> は押せず、>| はオープンチャンネル */
+/** 最新のシーズンの命令画面（タブバーから開く）。> >> >| は押せず、< はオープンチャンネル */
 export const SeasonNavLatestOrders: Story = {
   args: { numberLabel: "#001", title: "1902 年春", seasonNav: nav("orders", "1902s", ORDERS) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    await expect(canvas.getAllByRole("link", { name: "外交画面へ" })[0]).toHaveAttribute("href", OPEN);
     await expect(canvas.getByRole("link", { name: "次のシーズンへ" })).toHaveAttribute("aria-disabled", "true");
-    await expect(canvas.getByRole("link", { name: "最新のシーズンへ" })).toHaveAttribute("href", OPEN);
+    await expect(canvas.getByRole("link", { name: "最新のシーズンへ" })).not.toHaveAttribute("href");
   },
 };
 

@@ -92,24 +92,24 @@ describe("buildSeasonNav", () => {
   });
 
   describe("撤退・調整フェイズ以外：>| と、最新のシーズンへの > >> はオープンチャンネル", () => {
-    it("最新の 1 つ前の命令：> >> は >| と同じ（>> は押せない）", () => {
+    it("最新の 1 つ前の命令：> >> は >| と同じ（>> も押せる）", () => {
       const n = nav({ kind: "orders", season: "1902s" });
       expect(n?.latest).toBe(OPEN);
       expect(n?.nextStep).toBe(OPEN);
-      expect(n?.next).toBeNull();
+      expect(n?.next).toBe(OPEN);
     });
 
-    it("最新の 1 つ前の外交：>> は >| と同じなので押せない", () => {
+    it("最新の 1 つ前の外交：>> は >| と同じオープンチャンネル", () => {
       const n = nav({ kind: "chat", season: "1902s", search: "?season=1902s" });
       expect(n?.latest).toBe(OPEN);
-      expect(n?.next).toBeNull();
+      expect(n?.next).toBe(OPEN);
       expect(n?.nextStep).toBe(`/games/${G}/orders?season=1902s`);
     });
 
-    it("最新の命令：> >> は押せず、>| はオープンチャンネル", () => {
+    it("最新の命令（タブバーから開く）：> >> >| は押せず、< はオープンチャンネル", () => {
       const n = nav({ kind: "orders", season: "1902f" });
-      expect([n?.nextStep, n?.next]).toEqual([null, null]);
-      expect(n?.latest).toBe(OPEN);
+      expect([n?.nextStep, n?.next, n?.latest]).toEqual([null, null, null]);
+      expect(n?.prevStep).toBe(OPEN);
     });
 
     it("最新のほかのチャンネル：> >| はオープンチャンネル（命令画面へは行かない）", () => {
@@ -152,10 +152,10 @@ describe("buildSeasonNav", () => {
       expect(n?.latest).toBe(`/games/${G}/orders`);
     });
 
-    it("最新の 1 つ前の命令：> は最新の命令画面、>> は >| と同じなので押せない", () => {
+    it("最新の 1 つ前の命令：> >> は最新の命令画面", () => {
       const n = nav({ kind: "orders", season: "1902s", latestIsOrders: true });
       expect(n?.nextStep).toBe(`/games/${G}/orders`);
-      expect(n?.next).toBeNull();
+      expect(n?.next).toBe(`/games/${G}/orders`);
       expect(n?.latest).toBe(`/games/${G}/orders`);
     });
 
