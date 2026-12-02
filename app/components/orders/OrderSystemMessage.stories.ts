@@ -42,7 +42,8 @@ export const RetreatNeedsAction: Story = {
   args: { message: message({ game: game("retreat"), isLive: true, needsAction: true }) },
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByRole("status")).toHaveTextContent(
-      "撤退フェイズです。2026 年 11 月 27 日（金） 21:00 までに命令を確定してください",
+      // 改行は空白として比べる（toHaveTextContent は空白をまとめる）
+      "撤退フェイズです。 2026 年 11 月 27 日（金） 21:00 までに命令を確定してください",
     );
   },
 };
