@@ -213,6 +213,20 @@ export const isEnded = (game: Pick<GameDetail, "status">) =>
   game.status === "closed" || game.status === "aborted";
 
 /**
+ * 卓主が次回更新時刻を変えられるフェイズ（開戦前夜・メインフェイズ・感想戦）。変えられなければ null。
+ * 撤退・調整フェイズは、直後のメインフェイズで直せるので変えられない
+ */
+export const ownerPhaseOf = (
+  game: Pick<GameDetail, "status" | "phase_kind">,
+): "ready" | "main" | "debrief" | null => {
+  if (isEnded(game)) return null;
+  if (game.status === "ready" && game.phase_kind === "ready") return "ready";
+  if (game.status === "in_progress" && game.phase_kind === "main") return "main";
+  if (game.phase_kind === "debrief") return "debrief";
+  return null;
+};
+
+/**
  * まだ発言が増えるシーズンか（終わっていない卓の現在のシーズン）。
  * 終わったシーズンは更新されないので、SSE はこれが true のときだけつなぐ
  */

@@ -6,7 +6,10 @@ export interface GameTabBarProps {
   gameUuid: string;
   /** 命令ページを開けるか（開始前は開けない） */
   ordersEnabled: boolean;
-  /** 卓の管理ページ（卓主の操作・盤面の編集）を開けるか（卓主と管理者モード中の管理者が、開戦前夜かメインフェイズのときだけ） */
+  /**
+   * 卓の管理ページ（卓主の操作・盤面の編集）を開けるか
+   * （卓主と管理者モード中の管理者が、開戦前夜かメインフェイズのとき。感想戦は卓主だけ）
+   */
   maintenanceEnabled: boolean;
   /**
    * 見ているシーズン（URL の ?season=。最新のシーズンなら null）。

@@ -17,6 +17,7 @@ import {
   isOffGameSeason,
   isRecruiting,
   isWritableSeason,
+  ownerPhaseOf,
   phaseLabel,
   seasonLabel,
 } from "~/lib/game";
@@ -65,9 +66,12 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     numberLabel: gameNumberLabel(game),
     // 開戦前夜から開ける（初期配置を見る）
     ordersEnabled: !isRecruiting(game),
-    // 盤面の編集は、卓主か管理者モード中の管理者が、開戦前夜かメインフェイズのときだけ
+    // 盤面の編集は、卓主か管理者モード中の管理者が、開戦前夜かメインフェイズのときだけ。
+    // 感想戦では、卓主が卓を閉じる時刻を変えるためにだけ開ける
     maintenanceEnabled:
-      isBoardEditable(game) && (await canMaintainGame(context, game)),
+      (isBoardEditable(game) ||
+        (game.is_owner && ownerPhaseOf(game) === "debrief")) &&
+      (await canMaintainGame(context, game)),
     // ターンの中のページで卓ヘッダに出すシーズン（?season= が不正ならページ側で 404 にする）
     season: (() => {
       try {

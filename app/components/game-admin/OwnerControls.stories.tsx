@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { expect, fn, userEvent, within } from "storybook/test";
 
+import { jstToMs } from "~/lib/next-update";
 import { DrawProposalControl, NextUpdateForm, ProgressModeControl } from "./OwnerControls";
 
 const meta = {
@@ -9,36 +10,141 @@ const meta = {
   component: NextUpdateForm,
   tags: ["autodocs"],
   parameters: { layout: "padded" },
-  args: { current: "2026-11-27 21:00", submitting: false, error: null, onSubmit: fn() },
+  // 通常・定時進行（開始時刻 0 時）のメインフェイズ。今は 11/27 12:00 に固定する
+  args: {
+    current: "2026-11-28 00:00",
+    phase: "main",
+    regulation: { progress_mode: "scheduled", duration_type: "normal" },
+    now: jstToMs("2026-11-27 12:00"),
+    submitting: false,
+    previewing: false,
+    error: null,
+    preview: null,
+    onPreview: fn(),
+    onSubmit: fn(),
+  },
 } satisfies Meta<typeof NextUpdateForm>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** 次回更新時刻：延長する */
+const typeDateTime = async (canvasElement: HTMLElement, value: string) => {
+  const input = within(canvasElement).getByLabelText(/^新しい/);
+  await userEvent.clear(input);
+  await userEvent.type(input, value);
+};
+
+/** 次回更新時刻：延長する（押すとまず試算する） */
 export const NextUpdate: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    const submit = canvas.getByRole("button", { name: "延長する" });
     // 変えていないうちは押せない
-    await expect(submit).toBeDisabled();
-    const input = canvas.getByLabelText("新しい次回更新時刻");
-    await userEvent.clear(input);
-    await userEvent.type(input, "2026-11-28T21:00");
-    await userEvent.click(submit);
-    await expect(args.onSubmit).toHaveBeenCalledWith("2026-11-28 21:00");
+    await expect(canvas.getByRole("button", { name: "延長する" })).toBeDisabled();
+    await typeDateTime(canvasElement, "2026-11-29T00:00");
+    await userEvent.click(canvas.getByRole("button", { name: "延長する" }));
+    await expect(args.onPreview).toHaveBeenCalledWith("2026-11-29 00:00");
+    await expect(args.onSubmit).not.toHaveBeenCalled();
   },
 };
 
-/** 次回更新時刻：前には戻せない */
-export const NextUpdateEarlier: Story = {
+/** 次回更新時刻：前倒しもできる（ボタンの文言が変わる） */
+export const NextUpdateAdvance: Story = {
+  play: async ({ canvasElement }) => {
+    await typeDateTime(canvasElement, "2026-11-27T21:00");
+    await expect(within(canvasElement).getByRole("button", { name: "前倒しする" })).toBeEnabled();
+  },
+};
+
+/** 次回更新時刻：今から 30 分以内は選べない */
+export const NextUpdateTooSoon: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const input = canvas.getByLabelText("新しい次回更新時刻");
-    await userEvent.clear(input);
-    await userEvent.type(input, "2026-11-26T21:00");
-    await expect(canvas.getByText("今の次回更新時刻より前には変更できません")).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "延長する" })).toBeDisabled();
+    await typeDateTime(canvasElement, "2026-11-27T12:30");
+    await expect(canvas.getByText("今から 30 分より後を指定してください")).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "前倒しする" })).toBeDisabled();
+  },
+};
+
+/** 通常・定時進行：開始時刻を保ったまま、日付だけを動かす */
+export const NextUpdateDayButtons: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "1 日延ばす" }));
+    await expect(canvas.getByLabelText("新しい次回更新時刻")).toHaveValue("2026-11-29T00:00");
+    await userEvent.click(canvas.getByRole("button", { name: "1 日早める" }));
+    // 11/27 0:00 は今から 30 分より前なので、さらに早めることはできない
+    await expect(canvas.getByRole("button", { name: "1 日早める" })).toBeDisabled();
+  },
+};
+
+/** 確認：日付をまたがずに前倒しすると、次のメインフェイズが短くなる（目立たせる） */
+export const NextUpdateConfirmShortened: Story = {
+  args: { preview: { nextUpdateAt: "2026-11-27 21:00", followingUpdateAt: "2026-11-28 00:00" } },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await typeDateTime(canvasElement, "2026-11-27T21:00");
+    await userEvent.click(canvas.getByRole("button", { name: "前倒しする" }));
+    const dialog = canvas.getByRole("alertdialog");
+    await expect(dialog).toHaveTextContent("メインフェイズは 3 時間で、ふだんより短くなります");
+    await userEvent.click(within(dialog).getByRole("button", { name: "前倒しする" }));
+    await expect(args.onSubmit).toHaveBeenCalledWith("2026-11-27 21:00");
+  },
+};
+
+/** 確認：1 日延ばしたとき（次のメインフェイズはふだんどおり） */
+export const NextUpdateConfirm: Story = {
+  args: { preview: { nextUpdateAt: "2026-11-29 00:00", followingUpdateAt: "2026-11-30 00:00" } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "1 日延ばす" }));
+    await userEvent.click(canvas.getByRole("button", { name: "延長する" }));
+    await expect(canvas.getByRole("alertdialog")).toHaveTextContent("メインフェイズは 24 時間）");
+  },
+};
+
+/** 短期の卓のメインフェイズ：期限が 30 分以内なので前倒しできない */
+export const NextUpdateShortGame: Story = {
+  args: {
+    current: "2026-11-27 12:20",
+    regulation: { progress_mode: "scheduled", duration_type: "short" },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText(/前倒しできません/)).toBeInTheDocument();
+    // 日付を動かす早押しは、通常・定時進行だけ
+    await expect(canvas.queryByRole("button", { name: "1 日延ばす" })).not.toBeInTheDocument();
+  },
+};
+
+/** 開戦前夜：確認には 1901 年春のメインフェイズの期限を出す */
+export const NextUpdateReady: Story = {
+  args: {
+    phase: "ready",
+    preview: { nextUpdateAt: "2026-11-29 00:00", followingUpdateAt: "2026-11-30 00:00" },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "1 日延ばす" }));
+    await userEvent.click(canvas.getByRole("button", { name: "延長する" }));
+    await expect(canvas.getByRole("alertdialog")).toHaveTextContent("1901 年春のメインフェイズ");
+  },
+};
+
+/** 感想戦：卓を閉じる時刻として出す（その次のフェイズはない） */
+export const NextUpdateDebrief: Story = {
+  args: {
+    phase: "debrief",
+    regulation: { progress_mode: "consensus", duration_type: "short" },
+    preview: { nextUpdateAt: "2026-11-27 18:00", followingUpdateAt: null },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("heading", { name: "卓を閉じる時刻" })).toBeInTheDocument();
+    await typeDateTime(canvasElement, "2026-11-27T18:00");
+    await userEvent.click(canvas.getByRole("button", { name: "前倒しする" }));
+    const dialog = canvas.getByRole("alertdialog");
+    await expect(dialog).toHaveTextContent("この時刻に卓が閉じます");
+    await expect(dialog).not.toHaveTextContent("メインフェイズ");
   },
 };
 

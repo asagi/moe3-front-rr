@@ -104,3 +104,9 @@
   color: #b91c1c;
   font-size: 13px;
 }
+
+/* 確認の枠の中で目立たせる行（次のメインフェイズがふだんより短くなるなど） */
+.warning {
+  color: #b91c1c;
+  font-weight: 700;
+}

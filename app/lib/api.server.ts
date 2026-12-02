@@ -444,25 +444,33 @@ export const putProgressConsensus = (
 /* ---- 卓主の操作 ---- */
 
 /**
- * PUT /admin/games/{uuid}/next-update-at: 次回更新時刻を延長する（卓主のみ・開戦前夜とメインフェイズのみ）。
- * 今より前には戻せない。分は 5 分刻み
- * @param season 最新フェイズのシーズン。食い違うと 409 phase_conflict
+ * PUT /admin/games/{uuid}/next-update-at: 次回更新時刻を変える（延長・前倒し。卓主のみ・開戦前夜とメインフェイズと感想戦のみ）。
+ * 分は 5 分刻みで、今から 30 分より後だけ（30 分以内は 400 next_update_too_soon）
+ * @param season 最新フェイズのシーズン（感想戦は "debrief"）。食い違うと 409 phase_conflict
  * @param nextUpdateAt JST の "YYYY-MM-DD HH:mm"
+ * @param dryRun true なら保存せずに、検証と試算（その次のメインフェイズの期限）だけをする
  */
 export const putNextUpdateAt = (
   gameUuid: string,
   season: string,
   nextUpdateAt: string,
   auth: ApiAuth,
+  { dryRun = false }: { dryRun?: boolean } = {},
 ) =>
-  request<{ game_uuid: string; next_update_at: string }>(
-    `/admin/games/${encodeURIComponent(gameUuid)}/next-update-at`,
-    {
-      method: "PUT",
-      headers: { ...authHeaders(auth), "Content-Type": "application/json" },
-      body: JSON.stringify({ season, next_update_at: nextUpdateAt }),
-    },
-  );
+  request<{
+    game_uuid: string;
+    next_update_at: string;
+    /** その次のメインフェイズの期限（撤退・調整がない場合）。感想戦は null */
+    following_update_at: string | null;
+  }>(`/admin/games/${encodeURIComponent(gameUuid)}/next-update-at`, {
+    method: "PUT",
+    headers: { ...authHeaders(auth), "Content-Type": "application/json" },
+    body: JSON.stringify({
+      season,
+      next_update_at: nextUpdateAt,
+      ...(dryRun ? { dry_run: true } : {}),
+    }),
+  });
 
 /**
  * PUT /admin/games/{uuid}/draw-proposal: 和平終了（講和）を宣言・撤回する（卓主のみ・メインフェイズのみ）
