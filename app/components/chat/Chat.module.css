@@ -475,12 +475,6 @@
   color: var(--color-gray-700);
 }
 
-/* 書き込めない理由（滅亡した国の密談など）は、お知らせとして中央に出す */
-.composer textarea:disabled::placeholder,
-.composer textarea:read-only::placeholder {
-  text-align: center;
-}
-
 .sendButton {
   flex-shrink: 0;
   border-radius: 6px;
