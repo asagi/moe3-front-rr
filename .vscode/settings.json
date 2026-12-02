@@ -4,5 +4,7 @@
   // Tailwind CSS IntelliSense の言語モードで CSS を扱い、@theme / @apply などを認識させる
   "files.associations": {
     "*.css": "tailwindcss"
-  }
+  },
+  // VSCode 同梱ではなくプロジェクトの TypeScript を使う
+  "typescript.tsdk": "node_modules/typescript/lib"
 }
