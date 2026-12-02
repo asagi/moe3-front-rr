@@ -32,4 +32,6 @@ export default [
   route("api/games/:gameUuid/stream", "routes/api.games.$gameUuid.stream.ts"),
   // チャットの既読の位置（API へ中継する）
   route("api/games/:gameUuid/read-state", "routes/api.games.$gameUuid.read-state.ts"),
+  // チャット画面の地図に出す、シーズンの盤面と結果
+  route("api/games/:gameUuid/board-panel", "routes/api.games.$gameUuid.board-panel.ts"),
 ] satisfies RouteConfig;

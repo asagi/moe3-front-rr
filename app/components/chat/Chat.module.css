@@ -375,7 +375,11 @@
   right: 0;
   bottom: calc(56px + env(safe-area-inset-bottom));
   left: 0;
-  z-index: 10;
+  /*
+   * 見出しのバー（24）と同じ高さで、あとに置いているので上に出る。
+   * スマートフォンでキーボードを開いて、見出しのバーの下の地図と重なっても入力できるように
+   */
+  z-index: 24;
   border-top: 1px solid var(--color-gray-200);
   background-color: #fff;
 }
@@ -619,4 +623,66 @@
   padding-inline: 2px;
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 0.95em;
+}
+
+/* ---- チャット画面の地図（見出しのバーの下に、バーと一緒に固定する） ---- */
+
+/* 見出しのバーの右端（オープンチャンネルではフィルタのボタンと並べる） */
+.subHeaderTools {
+  display: flex;
+  grid-column: 3;
+  justify-self: end;
+  align-items: center;
+  gap: 4px;
+  margin-right: -8px;
+}
+
+/* フィルタのボタンを並べるときは、フィルタの側の右寄せをやめる */
+.subHeaderTools.subHeaderTools > * {
+  margin-right: 0;
+}
+
+.boardPanelButton {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: 6px;
+  width: 36px;
+  height: 36px;
+  color: var(--color-gray-700);
+}
+
+.boardPanelButton:hover {
+  background-color: var(--color-gray-100);
+}
+
+.boardPanelButton:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 1px;
+}
+
+.boardPanelButtonActive {
+  background-color: #e0e7ff;
+  color: var(--color-brand);
+}
+
+/* 地図の大きさは命令画面と同じ（上限 660px） */
+.boardPanel {
+  margin: 0 auto;
+  border-top: 1px solid var(--color-gray-200);
+  max-width: 660px;
+}
+
+.boardPanelLabel {
+  padding: 2px 8px;
+  color: var(--color-gray-500);
+  font-size: 11px;
+  text-align: center;
+}
+
+.boardPanelMessage {
+  padding: 24px 8px;
+  color: var(--color-gray-500);
+  font-size: 13px;
+  text-align: center;
 }
