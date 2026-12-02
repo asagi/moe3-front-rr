@@ -33,6 +33,7 @@ import {
   appendMessage,
   assignedPowersOf,
   channelIdOf,
+  firstUnreadOf,
   channelMessages,
   channelName,
   chatPath,
@@ -668,7 +669,11 @@ export default function GameChatChannel({ loaderData }: Route.ComponentProps) {
           faceType={faceType}
           self={self}
           channelHref={channelId === OPEN_CHANNEL_ID ? channelHref : undefined}
-          readUpTo={openedReadUpTo}
+          unreadFrom={
+            openedReadUpTo == null
+              ? null
+              : firstUnreadOf(visible, self, channelId, openedReadUpTo)
+          }
           emptyText={
             filtering && messages.length > 0
               ? "フィルタの条件に合う発言はありません"
