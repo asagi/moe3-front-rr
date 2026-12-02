@@ -18,25 +18,12 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** 担当国として発言する（オープンチャンネル。全員に公開される旨の注意を出す） */
-export const Power: Story = {
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getByText("この発言はただちに全員に公開されます。"),
-    ).toBeInTheDocument();
-  },
-};
+/** 担当国として発言する（オープンチャンネル） */
+export const Power: Story = {};
 
-/** 密談（入力欄を密談の発言と同じ青系にする。公開の注意は出さない） */
+/** 密談（入力欄を密談の発言と同じ青系にする） */
 export const Group: Story = {
   args: { channelKind: "group" },
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).queryByText(
-        "この発言はただちに全員に公開されます。",
-      ),
-    ).not.toBeInTheDocument();
-  },
 };
 
 /** 独り言（入力欄を独り言と同じ暗いグレー地に白字にする） */
@@ -71,12 +58,6 @@ export const Admin: Story = {
     await expect(
       within(canvasElement).getByLabelText("管理人として発言"),
     ).toBeInTheDocument();
-    // 管理人発言は全員向けと分かっているので、公開の注意は出さない
-    await expect(
-      within(canvasElement).queryByText(
-        "この発言はただちに全員に公開されます。",
-      ),
-    ).not.toBeInTheDocument();
   },
 };
 

@@ -39,7 +39,8 @@ export interface ChatComposerProps {
   notice?: ReactNode;
   /**
    * どのチャンネルの入力欄か。入力欄の色をそのチャンネルの発言の色に寄せる
-   * （オープンは白、密談は青系、独り言は暗いグレー）。オープンでは全員に公開される旨の注意も出す
+   * （オープンは白、密談は青系、独り言は暗いグレー）。
+   * 誤爆の防止は、送信前の確認ダイアログ（チャンネル画面）で行う
    */
   channelKind?: "open" | "group" | "personal";
 }
@@ -85,12 +86,6 @@ export const ChatComposer = ({
           {tooLong
             ? `${MAX_MESSAGE_LENGTH} 文字までです（${text.length} 文字）`
             : error}
-        </p>
-      )}
-      {/* 密談や独り言のつもりでの誤爆を防ぐ（管理人発言は全員向けと分かっているので出さない） */}
-      {channelKind === "open" && !disabled && sender.kind !== "admin" && (
-        <p className={styles.composerWarning}>
-          この発言はただちに全員に公開されます。
         </p>
       )}
       <div className={styles.composerRow}>
