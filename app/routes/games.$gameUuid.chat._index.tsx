@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  Link,
   type ShouldRevalidateFunctionArgs,
   redirect,
   useNavigate,
@@ -280,25 +279,6 @@ const ChannelIndex = ({
       {/* ログビューアーの視点・フィルタのバーと同じく、卓ヘッダのすぐ下に固定する */}
       <div className={styles.subHeader}>
         <div className={styles.subHeaderInner}>
-          {/* チャンネル一覧はオープンチャンネルから開くので、オープンチャンネルへ戻るリンクを出す */}
-          <Link
-            to={chatPath(gameUuid, seasonParam, OPEN_CHANNEL_ID)}
-            className={styles.backLink}
-            aria-label="オープンチャンネルへ"
-          >
-            {/* チャンネル画面の一覧へ戻るリンクと同じ線のアイコン */}
-            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-              <path
-                d="M10 3 5 8l5 5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-            <span aria-hidden="true">オープン</span>
-          </Link>
           <h3>チャンネル一覧</h3>
         </div>
       </div>

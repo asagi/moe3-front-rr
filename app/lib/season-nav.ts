@@ -9,9 +9,10 @@
 //   撤退・調整フェイズなら最新のシーズンの命令画面、それ以外は最新のシーズンの
 //   外交の入口（オープンチャンネル。書き込めないときと第三者はログビューアー）。
 //   外交と命令の画面の > >> も、行き先が最新のシーズンなら >| と同じ行き先にする
-//   （最新のシーズンの、>| でない方の画面は、タブバーからだけ開く）
+//   （最新のシーズンの、>| でない方の画面は、タブバーからだけ開く）。
+//   最新のシーズンの命令画面では、>| は押せない。< で最新のシーズンの外交に移るときも外交の入口へ
 // 行き先がないボタン、今のページと同じところへ行くボタン、
-// 行き先が |< >| と同じになる << >> は押せない（null）。
+// 行き先が |< と同じになる << は押せない（null。>> は >| と同じ行き先でも押せる）。
 // 今のページと同じかは、パスとシーズンだけで比べる（フィルタなどのクエリの違いは見ない）
 
 /** シーズンを切り替えるページの種類 */
@@ -76,8 +77,10 @@ export const buildSeasonNav = ({
     return `${path}${q ? `?${q}` : ""}`;
   };
   const same = (i: number) => href(i, pathname, search);
-  // 外交と命令をまたぐときは、シーズンだけを引き継ぐ（チャットのフィルタなどは持ち越さない）
-  const chat = (i: number) => href(i, `/games/${gameUuid}/chat`, "");
+  // 外交と命令をまたぐときは、シーズンだけを引き継ぐ（チャットのフィルタなどは持ち越さない）。
+  // 最新のシーズンの外交は、外交の入口（オープンチャンネルかログビューアー）
+  const chat = (i: number) =>
+    i === latestIndex ? latestChatPath : href(i, `/games/${gameUuid}/chat`, "");
   const orders = (i: number) =>
     ordersEnabled ? href(i, `/games/${gameUuid}/orders`, "") : null;
 
@@ -101,16 +104,17 @@ export const buildSeasonNav = ({
   const forward = (i: number, to: string | null) =>
     kind !== "calendar" && i === latestIndex ? latestTarget : to;
   const first = elsewhere(same(0));
-  const latest = elsewhere(latestTarget);
-  /** |< >| と同じところへ行くなら押せない */
-  const notEdge = (to: string | null) =>
-    to === first || to === latest ? null : to;
+  // 最新のシーズンの命令画面（メインフェイズではタブバーから開く）では、>| は押せない
+  const latest =
+    kind === "orders" && index === latestIndex ? null : elsewhere(latestTarget);
+  /** |< と同じところへ行くなら押せない */
+  const notFirst = (to: string | null) => (to === first ? null : to);
   const nav: SeasonNav = {
     first,
-    prev: index > 0 ? notEdge(same(index - 1)) : null,
+    prev: index > 0 ? notFirst(same(index - 1)) : null,
     next:
       index < latestIndex
-        ? notEdge(elsewhere(forward(index + 1, same(index + 1))))
+        ? elsewhere(forward(index + 1, same(index + 1)))
         : null,
     latest,
   };
