@@ -24,6 +24,7 @@ import {
   lastMessageOf,
 } from "~/lib/system-notice";
 import styles from "./Chat.module.css";
+import { ProvinceText } from "./ProvinceText";
 import { BoardEditGroup, SystemNoticeItem } from "./SystemNotice";
 
 export interface ChatMessageListProps {
@@ -120,7 +121,7 @@ const BubbleText = ({ message: m }: { message: ChatMessage }) =>
       <span className="sr-only">（内容は非公開）</span>
     </>
   ) : (
-    <>{m.context}</>
+    <ProvinceText text={m.context ?? ""} />
   );
 
 const MessageItem = ({

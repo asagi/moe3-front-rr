@@ -611,3 +611,12 @@
   line-height: 20px;
   text-align: center;
 }
+
+/* 発言の本文の中の地名略号（オープン・密談・独り言のどの吹き出しの上でも読めるよう、文字の色から背景を作る） */
+.provinceCode {
+  border-radius: 3px;
+  background-color: color-mix(in srgb, currentColor 12%, transparent);
+  padding-inline: 2px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.95em;
+}

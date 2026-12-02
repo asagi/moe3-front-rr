@@ -22,6 +22,7 @@ import {
   lastMessageOf,
 } from "~/lib/system-notice";
 import styles from "./ChatLog.module.css";
+import { ProvinceText } from "./ProvinceText";
 import { BoardEditGroup, SystemNoticeItem } from "./SystemNotice";
 
 export interface ChatLogListProps {
@@ -160,7 +161,9 @@ const LogItem = ({
               <span className="sr-only">（内容は非公開）</span>
             </p>
           ) : (
-            <p className={bubbleClass}>{m.context}</p>
+            <p className={bubbleClass}>
+              <ProvinceText text={m.context ?? ""} />
+            </p>
           )}
           {time}
         </div>
