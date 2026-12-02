@@ -39,7 +39,10 @@ export const GameList = ({ games, emptyMessage }: GameListProps) => {
           {/* 卓の状態に合わせたページ（卓情報・チャット・命令）に、入口のルートから移る */}
           <Link to={`/games/${game.game_uuid}/enter`} className={styles.item}>
             <div className={styles.head}>
-              <span className={styles.title}>{gameTitle(game)}</span>
+              <span className={styles.title}>
+                {gameTitle(game)}
+                {game.is_private && <LockIcon />}
+              </span>
               <StatusBadge status={game.status} />
             </div>
             <dl className={styles.meta}>
@@ -77,4 +80,19 @@ const StatusBadge = ({ status }: { status: GameStatus }) => (
   <span className={styles.status} data-status={status}>
     {GAME_STATUS_LABELS[status] ?? status}
   </span>
+);
+
+/** 鍵卓の印（卓の名前の右に出す） */
+const LockIcon = () => (
+  <svg
+    className={styles.lock}
+    viewBox="0 0 24 24"
+    xmlns="http://www.w3.org/2000/svg"
+    role="img"
+    aria-label="鍵卓"
+    fill="currentColor"
+  >
+    <title>鍵卓</title>
+    <path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3H9zm3 3.5a1.75 1.75 0 0 1 1 3.19V19h-2v-2.31a1.75 1.75 0 0 1 1-3.19z" />
+  </svg>
 );
