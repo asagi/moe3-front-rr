@@ -898,6 +898,11 @@
   opacity: 0.55;
 }
 
+/* 調整フェイズで解体されたユニット（× は撤退フェイズの敗退の印なので付けない） */
+.disbandedUnit {
+  opacity: 0.4;
+}
+
 /* 敵ユニットを撃退して移動してきたユニットの周りの星形の枠（国に関係なく同じ色） */
 .dislodger {
   filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff);

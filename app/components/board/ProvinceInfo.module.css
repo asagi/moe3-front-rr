@@ -90,6 +90,17 @@
   font-family: var(--font-sans);
 }
 
+/* 調整フェイズで解体されたユニット */
+.disbanded {
+  margin-left: 6px;
+  border-radius: 4px;
+  background-color: var(--color-gray-200);
+  padding: 1px 6px;
+  color: var(--color-gray-700);
+  font-size: 11px;
+  font-family: var(--font-sans);
+}
+
 .actions {
   display: flex;
   justify-content: flex-end;

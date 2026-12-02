@@ -2,6 +2,7 @@ import { type BoardUnit, baseCode } from "~/lib/board";
 import {
   type ResultOrder,
   type SeasonResult,
+  displayStatus,
   isSuccessStatus,
 } from "~/lib/orders";
 
@@ -83,16 +84,30 @@ export const dislodgerLocations = (
   return locations;
 };
 
+/** 調整フェイズで解体されたユニット（調整フェイズが締め切られてから。地図に半透明で出す） */
+export const disbandedInAdjustment = (result: SeasonResult | null): BoardUnit[] => {
+  const phase = result?.adjustment_phase;
+  if (!phase || !isClosed(phase)) return [];
+  return phase.orders
+    .filter(
+      (o) => o.order_kind === "disband" && isSuccessStatus(displayStatus(o)),
+    )
+    .map((o) => ({ power: o.power, kind: o.unit_kind, location: o.location }));
+};
+
 /**
- * 地図に描くユニットに、結果の印（撃退したユニットの星形の枠）を足す。
+ * 地図に描くユニットに、結果の印（撃退したユニットの星形の枠・調整フェイズで解体されたユニット）を足す。
  * 印は命令の矢印と同じく、地図の左下の「矢印」ボタンで消せる（marks が false なら足さない）
  */
 export const withResultMarks = <U extends BoardUnit>(
   units: U[],
   result: SeasonResult | null,
   marks: boolean,
-): U[] => {
+): (U | (BoardUnit & { disbanded: true }))[] => {
   if (!marks || !result) return units;
   const dislodgers = dislodgerLocations(result, units);
-  return units.map((u) => (dislodgers.has(u.location) ? { ...u, dislodger: true } : u));
+  return [
+    ...units.map((u) => (dislodgers.has(u.location) ? { ...u, dislodger: true } : u)),
+    ...disbandedInAdjustment(result).map((u) => ({ ...u, disbanded: true as const })),
+  ];
 };

@@ -19,6 +19,8 @@ export type Unit = {
   location: string;
   /** 撤退フェイズの敗退したユニットか（× を重ねる） */
   dislodged?: boolean;
+  /** 調整フェイズで解体されたユニットか（半透明で描く） */
+  disbanded?: boolean;
   /** 行軍フェイズで敵ユニットを撃退して移動してきたユニットか（星形の枠を重ねる） */
   dislodger?: boolean;
 };

@@ -87,3 +87,16 @@ export const AfterRetreat: Story = {
     },
   },
 };
+
+/** 調整フェイズのあと。解体されたユニット（マルセイユのフランス陸軍）を半透明で描く（× は付けない） */
+export const AfterAdjustment: Story = {
+  args: {
+    boardData: {
+      units: [
+        { power: "g", kind: "a", location: "bur", dislodger: true },
+        { power: "f", kind: "a", location: "mar", disbanded: true },
+        { power: "g", kind: "a", location: "ruh" },
+      ],
+    },
+  },
+};

@@ -134,7 +134,7 @@ const loadUnits = (data: BoardState) => {
     const positionStyle = styles[`unit-on-${prov[0]}`];
     return (
       <svg
-        className={`${ownerStyle} ${positionStyle} ${unit.dislodged ? styles.dislodgedUnit : ""}`}
+        className={`${ownerStyle} ${positionStyle} ${unit.dislodged ? styles.dislodgedUnit : ""} ${unit.disbanded ? styles.disbandedUnit : ""}`}
         key={index}
       >
         <use xlinkHref={`#${unitKind}`} />
