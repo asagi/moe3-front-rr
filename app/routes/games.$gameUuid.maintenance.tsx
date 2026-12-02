@@ -9,6 +9,7 @@ import styles from "~/components/board-edit/BoardEdit.module.css";
 import {
   DrawProposalControl,
   NextUpdateForm,
+  type NextUpdatePreview,
   ProgressModeControl,
 } from "~/components/game-admin/OwnerControls";
 import {
@@ -31,7 +32,7 @@ import {
   boardNotEditableReason,
   findProvince,
 } from "~/lib/board";
-import { type GameDetail, POWERS, type PowerCode, isEnded, seasonLabel } from "~/lib/game";
+import { type GameDetail, POWERS, type PowerCode, ownerPhaseOf, seasonLabel } from "~/lib/game";
 import { canMaintainGame, requireGame } from "~/lib/game.server";
 import { meContext } from "~/lib/me.server";
 import type { GameRouteHandle } from "./games.$gameUuid";
@@ -63,19 +64,19 @@ const loadBoard = async (gameUuid: string, context: Route.LoaderArgs["context"])
 
 /**
  * 卓主の操作（次回更新時刻・和平終了・進行モード）。使えるのは卓主だけ（管理者は使えない）。
- * 次回更新時刻は開戦前夜とメインフェイズ、和平終了と進行モードはメインフェイズだけ。
+ * 次回更新時刻は開戦前夜とメインフェイズと感想戦（卓を閉じる時刻）、和平終了と進行モードはメインフェイズだけ。
  * 視点変更中は、切り替え先が卓主なら使える（is_owner も切り替え先の値が返る）
  */
 const ownerControlsOf = (game: GameDetail) => {
-  if (!game.is_owner || isEnded(game)) return null;
-  const main = game.status === "in_progress" && game.phase_kind === "main";
-  const ready = game.status === "ready" && game.phase_kind === "ready";
-  if (!main && !ready) return null;
+  const phase = ownerPhaseOf(game);
+  if (!game.is_owner || phase == null) return null;
   return {
-    season: game.seasons.at(-1) ?? "ready",
+    season: phase === "debrief" ? "debrief" : (game.seasons.at(-1) ?? "ready"),
+    phase,
     nextUpdateAt: game.next_update_at,
+    regulation: game.regulation,
     // 和平終了と進行モードはメインフェイズだけ
-    main,
+    main: phase === "main",
     drawProposal: game.draw_proposal,
     progressMode: game.regulation.progress_mode,
   };
@@ -104,7 +105,9 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
   return { board, loadError, notEditable, owner };
 }
 
-type EditResult = { ok: true; error?: undefined } | { ok?: false; error: string };
+type EditResult =
+  | { ok: true; error?: undefined; preview?: NextUpdatePreview }
+  | { ok?: false; error: string; preview?: undefined };
 
 /** 編集 API のエラーごとの文言 */
 const editErrorMessage = (e: ApiError) => {
@@ -125,6 +128,8 @@ const ownerErrorMessage = (e: ApiError) => {
   switch (e.code) {
     case "phase_conflict":
       return "フェイズが進んだため変更できませんでした。画面を読み直してください。";
+    case "next_update_too_soon":
+      return "今から 30 分より後を指定してください。";
     case "forbidden":
       return `変更できません（${e.message}）`;
     case "invalid_request":
@@ -134,20 +139,31 @@ const ownerErrorMessage = (e: ApiError) => {
   }
 };
 
-/** 卓主の操作（intent が next-update / draw / progress-mode） */
+/** 卓主の操作（intent が next-update / next-update-preview / draw / progress-mode） */
 const handleOwnerAction = async (game: GameDetail, auth: ApiAuth, form: FormData) => {
   const owner = ownerControlsOf(game);
   if (!owner) {
-    return data<EditResult>({ error: "この操作は、卓主が開戦前夜かメインフェイズにだけ使えます。" }, { status: 403 });
+    return data<EditResult>(
+      { error: "この操作は、卓主が開戦前夜・メインフェイズ・感想戦にだけ使えます。" },
+      { status: 403 },
+    );
   }
   const intent = form.get("intent");
   try {
-    if (intent === "next-update") {
+    if (intent === "next-update" || intent === "next-update-preview") {
       const value = String(form.get("next_update_at") ?? "");
       if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(value)) {
         return data<EditResult>({ error: "日時が正しくありません。" }, { status: 400 });
       }
-      await putNextUpdateAt(game.game_uuid, owner.season, value, auth);
+      // 確認の枠に出すため、まず保存せずに試算する
+      const dryRun = intent === "next-update-preview";
+      const res = await putNextUpdateAt(game.game_uuid, owner.season, value, auth, { dryRun });
+      if (dryRun) {
+        return data<EditResult>({
+          ok: true,
+          preview: { nextUpdateAt: res.next_update_at, followingUpdateAt: res.following_update_at },
+        });
+      }
     } else if (!owner.main) {
       return data<EditResult>({ error: "この操作はメインフェイズにだけ使えます。" }, { status: 403 });
     } else if (intent === "draw") {
@@ -166,7 +182,7 @@ const handleOwnerAction = async (game: GameDetail, auth: ApiAuth, form: FormData
   }
 };
 
-const OWNER_INTENTS = ["next-update", "draw", "progress-mode"];
+const OWNER_INTENTS = ["next-update", "next-update-preview", "draw", "progress-mode"];
 
 /** 卓主の操作か、1 つの地域のユニットと占領国の保存 */
 export async function action({ request, params, context }: Route.ActionArgs) {
@@ -268,16 +284,30 @@ const OwnerSection = ({
   owner: NonNullable<Route.ComponentProps["loaderData"]["owner"]>;
 }) => {
   const nextUpdate = useFetcher<typeof action>();
+  const preview = useFetcher<typeof action>();
   const draw = useFetcher<typeof action>();
   const progress = useFetcher<typeof action>();
   const nextUpdateState = useControlState(nextUpdate);
+  const previewState = useControlState(preview);
   const drawState = useControlState(draw);
   const progressState = useControlState(progress);
   return (
     <>
       <NextUpdateForm
         current={owner.nextUpdateAt}
-        {...nextUpdateState}
+        phase={owner.phase}
+        regulation={owner.regulation}
+        submitting={nextUpdateState.submitting}
+        previewing={previewState.submitting}
+        // 試算と保存のエラーは、あとに起きたほうを出す
+        error={previewState.submitting ? null : (previewState.error ?? nextUpdateState.error)}
+        preview={preview.state === "idle" ? (preview.data?.preview ?? null) : null}
+        onPreview={(value) =>
+          void preview.submit(
+            { intent: "next-update-preview", next_update_at: value },
+            { method: "post" },
+          )
+        }
         onSubmit={(value) =>
           void nextUpdate.submit({ intent: "next-update", next_update_at: value }, { method: "post" })
         }
