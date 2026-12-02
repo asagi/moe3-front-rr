@@ -4,7 +4,7 @@ import { requireGame, resolveSeason } from "~/lib/game.server";
 import type { GameRouteHandle } from "./games.$gameUuid";
 import type { Route } from "./+types/games.$gameUuid.calendar";
 
-export const handle: GameRouteHandle = { gameTitle: "カレンダー", seasonal: true };
+export const handle: GameRouteHandle = { gameTitle: "カレンダー", seasonal: "calendar" };
 
 export function meta({}: Route.MetaArgs) {
   return [{ title: "カレンダー | Diplomacy MOE" }];

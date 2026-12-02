@@ -51,7 +51,7 @@ import type { Route } from "./+types/games.$gameUuid.chat._index";
 
 export const handle: GameRouteHandle = {
   gameTitle: "チャット",
-  seasonal: true,
+  seasonal: "chat",
 };
 
 export function meta({ loaderData }: Route.MetaArgs) {

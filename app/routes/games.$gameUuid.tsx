@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Outlet, useLocation, useMatches } from "react-router";
 import type { AdminViewpoints } from "~/components/admin-header/AdminHeader";
-import { GameHeader, type SeasonNav } from "~/components/game-nav/GameHeader";
+import { GameHeader } from "~/components/game-nav/GameHeader";
 import { GameTabBar } from "~/components/game-nav/GameTabBar";
 import { isBoardEditable } from "~/lib/board";
 import { summarizeChannels, unreadCandidatesOf } from "~/lib/chat";
@@ -25,6 +25,7 @@ import {
   resolveSeason,
 } from "~/lib/game.server";
 import { meContext } from "~/lib/me.server";
+import { type SeasonNav, type SeasonPageKind, buildSeasonNav } from "~/lib/season-nav";
 import { useStickyHeight } from "~/lib/use-sticky-height";
 import type { Route } from "./+types/games.$gameUuid";
 
@@ -33,10 +34,11 @@ export interface GameRouteHandle {
   /** ページ名（「卓情報」など）。seasonal でなければ卓ヘッダに出す */
   gameTitle: string;
   /**
-   * ターンの中のページ（カレンダー・チャット・命令）か。
-   * そうなら卓ヘッダにはページ名でなく、表示しているシーズン（「開戦前夜」など）を出す
+   * ターンの中のページ（カレンダー・チャット・命令）なら、その種類。
+   * 卓ヘッダにはページ名でなく、表示しているシーズン（「開戦前夜」など）と、シーズンの切り替えを出す
+   * （外交と命令の画面では、外交と命令を交互にたどる < > も出す）
    */
-  seasonal?: boolean;
+  seasonal?: SeasonPageKind;
 }
 
 /** 卓の詳細を 1 回だけ取得して、レイアウトと子ルートに渡す */
@@ -137,32 +139,25 @@ const loadChatUnread = async (
   };
 };
 
-/**
- * 卓ヘッダのシーズン切り替えのリンク先。
- * 今のページのまま ?season= だけを変える（最新のシーズンは ?season= を付けない）
- */
+/** 卓ヘッダのシーズン切り替えのリンク先（決め方は buildSeasonNav） */
 const useSeasonNav = (
+  gameUuid: string,
+  kind: SeasonPageKind | null,
   season: string | null,
   seasons: string[],
+  ordersEnabled: boolean,
 ): SeasonNav | undefined => {
   const location = useLocation();
-  if (season == null) return undefined;
-  const index = seasons.indexOf(season);
-  if (index < 0) return undefined;
-  const latestIndex = seasons.length - 1;
-  const href = (i: number) => {
-    const params = new URLSearchParams(location.search);
-    if (i === latestIndex) params.delete("season");
-    else params.set("season", seasons[i]);
-    const query = params.toString();
-    return `${location.pathname}${query ? `?${query}` : ""}`;
-  };
-  return {
-    first: index > 0 ? href(0) : null,
-    prev: index > 0 ? href(index - 1) : null,
-    next: index < latestIndex ? href(index + 1) : null,
-    latest: index < latestIndex ? href(latestIndex) : null,
-  };
+  if (kind == null || season == null) return undefined;
+  return buildSeasonNav({
+    gameUuid,
+    kind,
+    seasons,
+    season,
+    pathname: location.pathname,
+    search: location.search,
+    ordersEnabled,
+  });
 };
 
 /**
@@ -197,7 +192,8 @@ export default function GameLayout({ loaderData }: Route.ComponentProps) {
     .map((m) => m.handle as GameRouteHandle | undefined)
     .filter((h) => h != null)
     .at(-1);
-  const seasonal = handle?.seasonal ?? false;
+  const seasonKind = handle?.seasonal ?? null;
+  const seasonal = seasonKind != null;
   const title =
     (seasonal && loaderData.season ? seasonLabel(loaderData.season) : null) ??
     handle?.gameTitle ??
@@ -207,8 +203,11 @@ export default function GameLayout({ loaderData }: Route.ComponentProps) {
   const headerRef = useRef<HTMLDivElement>(null);
   useStickyHeight(headerRef, "--game-header-height");
   const seasonNav = useSeasonNav(
-    seasonal ? loaderData.season : null,
+    loaderData.gameUuid,
+    seasonKind,
+    loaderData.season,
     loaderData.seasons,
+    loaderData.ordersEnabled,
   );
   const unreadCounts = useUnreadCounts(
     loaderData.gameUuid,
