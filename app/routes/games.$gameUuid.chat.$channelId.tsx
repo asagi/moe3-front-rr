@@ -22,6 +22,7 @@ import {
 } from "~/components/chat/ChatComposer";
 import { ChatLogToolbar } from "~/components/chat/ChatLogToolbar";
 import { ChatMessageList } from "~/components/chat/ChatMessageList";
+import { OpenPostConfirmDialog } from "~/components/chat/OpenPostConfirmDialog";
 import { PowerImage } from "~/components/power-image/PowerImage";
 import styles from "~/components/chat/Chat.module.css";
 import { ApiError, type PostMessageBody, postMessage } from "~/lib/api.server";
@@ -574,6 +575,12 @@ export default function GameChatChannel({ loaderData }: Route.ComponentProps) {
     },
   );
 
+  const send = (context: string) =>
+    void fetcher.submit({ context }, { method: "post" });
+  // オープンチャンネルへの発言の確認ダイアログで確かめている本文（閉じていれば null）
+  const [confirming, setConfirming] = useState<string | null>(null);
+  useEffect(() => setConfirming(null), [channelId]);
+
   // 送信に成功したら入力欄を空にする
   const [sentCount, setSentCount] = useState(0);
   useEffect(() => {
@@ -695,18 +702,17 @@ export default function GameChatChannel({ loaderData }: Route.ComponentProps) {
             error={fetcher.state === "idle" ? fetcher.data?.error : null}
             resetKey={sentCount}
             onSend={(context) => {
-              // 担当国として、プレイ中のオープンチャンネルに書くときは、全員に公開されることを確かめる
-              // （密談のつもりの誤爆を防ぐ）。キャンセルなら送らず、入力欄の文章は残る
+              // 担当国として、プレイ中のオープンチャンネルに書くときは、全員に公開されることを
+              // 確認ダイアログで確かめる（密談のつもりの誤爆を防ぐ）
               if (
                 channelId === OPEN_CHANNEL_ID &&
                 !isOffGameSeason(season) &&
-                sender.kind === "power" &&
-                !window.confirm(
-                  "オープンチャンネルに発言します。\n全員に公開されますが、よろしいですか？",
-                )
-              )
+                sender.kind === "power"
+              ) {
+                setConfirming(context);
                 return;
-              void fetcher.submit({ context }, { method: "post" });
+              }
+              send(context);
             }}
             onDraftChange={(hasDraft) => {
               hasDraftRef.current = hasDraft;
@@ -728,6 +734,20 @@ export default function GameChatChannel({ loaderData }: Route.ComponentProps) {
             }
           />
         </div>
+        {sender.kind === "power" && (
+          <OpenPostConfirmDialog
+            message={confirming}
+            faceType={sender.faceType}
+            power={sender.power}
+            defeated={sender.defeated}
+            onConfirm={() => {
+              if (confirming != null) send(confirming);
+              setConfirming(null);
+            }}
+            // キャンセルなら送らず、入力欄の文章は残る
+            onCancel={() => setConfirming(null)}
+          />
+        )}
       </div>
     </>
   );

@@ -1,0 +1,91 @@
+/* オープンチャンネルへの発言の確認ダイアログ（参加申請の確認ダイアログと同じ見た目） */
+
+.dialog {
+  margin: auto;
+  border: 0;
+  border-radius: 10px;
+  padding: 20px;
+  width: min(360px, calc(100vw - 32px));
+}
+
+.dialog::backdrop {
+  background-color: rgb(0 0 0 / 0.4);
+}
+
+.title {
+  font-weight: 700;
+  font-size: 16px;
+  text-align: center;
+}
+
+.sender {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0 10px;
+  font-size: 14px;
+}
+
+/* 送る本文（長ければ枠の中でスクロールする） */
+.message {
+  margin-bottom: 12px;
+  border: 1px solid var(--color-gray-200);
+  border-radius: 6px;
+  background-color: var(--color-gray-50);
+  padding: 8px 10px;
+  max-height: 8lh;
+  overflow-y: auto;
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.note {
+  margin-bottom: 16px;
+  color: #b91c1c;
+  font-size: 13px;
+  text-align: center;
+}
+
+.actions {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+}
+
+.primaryButton,
+.secondaryButton {
+  cursor: pointer;
+  border: 0;
+  border-radius: 4px;
+  padding: 10px 16px;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.2;
+}
+
+.primaryButton {
+  background-color: var(--color-brand);
+  color: #fff;
+}
+
+.primaryButton:hover {
+  background-color: var(--color-brand-hover);
+}
+
+.secondaryButton {
+  background-color: #cbd5e1;
+  color: #1f2937;
+}
+
+.secondaryButton:hover {
+  background-color: #b6c2d1;
+}
+
+.primaryButton:focus-visible,
+.secondaryButton:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
