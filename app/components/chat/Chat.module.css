@@ -352,6 +352,24 @@
   text-align: center;
 }
 
+/* 「ここから未読」の区切り（開いた時点の既読の位置。両側に線を引く） */
+.unreadMarker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block: 4px;
+  color: #dc2626;
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.unreadMarker::before,
+.unreadMarker::after {
+  flex: 1;
+  border-top: 1px solid currentColor;
+  content: "";
+}
+
 /* システムメッセージは SystemNotice.module.css */
 
 /* ---- 送信フォーム ---- */

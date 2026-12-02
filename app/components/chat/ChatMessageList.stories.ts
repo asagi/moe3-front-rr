@@ -205,3 +205,17 @@ export const ProvinceCodes: Story = {
     await expect(canvas.getAllByTitle(/パリ/)).toHaveLength(1);
   },
 };
+
+/**
+ * 開いた時点の既読の位置より新しい発言の前に「ここから未読」の区切りを入れる
+ * （チャンネル画面は、開いたときにこの区切りまでスクロールする）
+ */
+export const UnreadMarker: Story = {
+  args: {
+    messages: channelMessages(springMessages, "open", "f"),
+    readUpTo: springMessages[1].message_uuid,
+  },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText("ここから未読")).toBeInTheDocument();
+  },
+};

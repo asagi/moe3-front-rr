@@ -41,6 +41,11 @@ export interface ChatMessageListProps {
   channelHref?: (channelId: string) => string | null;
   /** 何も出すものがないときの文言 */
   emptyText?: string;
+  /**
+   * 開いた時点の既読の位置（最後に読んだ発言の ID）。指定すると、それより新しい最初の発言の前に
+   * 「ここから未読」の区切りを入れる（画面はそこまでスクロールする）。未読がなければ入れない
+   */
+  readUpTo?: string | null;
 }
 
 /** チャンネルのメッセージ一覧 */
@@ -50,12 +55,18 @@ export const ChatMessageList = ({
   self,
   channelHref,
   emptyText = "このシーズンの発言はまだありません",
+  readUpTo = null,
 }: ChatMessageListProps) => {
   if (messages.length === 0) {
     return <p className={styles.empty}>{emptyText}</p>;
   }
   // 盤面編集の通知が続いたら 1 行にまとめる
   const items = groupChatItems(messages);
+  // 「ここから未読」の区切りを入れる位置（既読の位置より新しい発言を含む、最初のまとまり）
+  const unreadIndex =
+    readUpTo == null
+      ? -1
+      : items.findIndex((item) => lastMessageOf(item).message_uuid > readUpTo);
   return (
     <ol className={styles.messages} aria-label="メッセージ">
       {items.map((item, i) => {
@@ -71,6 +82,11 @@ export const ChatMessageList = ({
             {newDay && (
               <li className={styles.date} aria-hidden="true">
                 {formatMonthDayJa(date)}
+              </li>
+            )}
+            {i === unreadIndex && (
+              <li className={styles.unreadMarker} data-unread-marker="">
+                ここから未読
               </li>
             )}
             {item.kind === "boardEdits" ? (
