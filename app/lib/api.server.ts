@@ -3,6 +3,7 @@ import type { BoardSnapshot, UnitKind } from "~/lib/board";
 import type { ChatMessage } from "~/lib/chat";
 import type { GameDetail, GameSummary } from "~/lib/game";
 import type { OrdersResponse, PutOrdersBody, SeasonResult } from "~/lib/orders";
+import type { ReadState } from "~/lib/read-state";
 
 /** API サーバーが返すエラー形式 */
 export interface ApiErrorBody {
@@ -248,6 +249,46 @@ export const postMessage = (
     headers: { ...authHeaders(auth), "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
+
+/** GET /games/{uuid}/read-state: チャットの既読の位置を取得する（記録がなければ since: null） */
+export const getReadState = (gameUuid: string, auth: ApiAuth) =>
+  request<ReadState>(`/games/${encodeURIComponent(gameUuid)}/read-state`, {
+    headers: authHeaders(auth),
+  });
+
+/**
+ * PUT /games/{uuid}/read-state/since: 初めて開いた時点の既読の位置を記録する（記録済みなら何もしない）。
+ * 発言がなければ null（すべての発言が未読になる）。視点変更中はサーバーが記録しない
+ */
+export const putReadStateSince = (
+  gameUuid: string,
+  messageUuid: string | null,
+  auth: ApiAuth,
+) =>
+  request<ReadState>(`/games/${encodeURIComponent(gameUuid)}/read-state/since`, {
+    method: "PUT",
+    headers: { ...authHeaders(auth), "Content-Type": "application/json" },
+    body: JSON.stringify({ message_uuid: messageUuid }),
+  });
+
+/**
+ * PUT /games/{uuid}/read-state/channels/{channel_id}: チャンネルの既読の位置を進める
+ * （新しい ID のときだけ進む）。視点変更中はサーバーが記録しない
+ */
+export const putReadStateChannel = (
+  gameUuid: string,
+  channelId: string,
+  messageUuid: string,
+  auth: ApiAuth,
+) =>
+  request<ReadState>(
+    `/games/${encodeURIComponent(gameUuid)}/read-state/channels/${encodeURIComponent(channelId)}`,
+    {
+      method: "PUT",
+      headers: { ...authHeaders(auth), "Content-Type": "application/json" },
+      body: JSON.stringify({ message_uuid: messageUuid }),
+    },
+  );
 
 /**
  * GET /games/{uuid}/messages/stream: 新しいメッセージの SSE を開く。

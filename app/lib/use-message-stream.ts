@@ -22,6 +22,11 @@ export interface MessageStreamHandlers {
    * 中身はないので、受け取ったら盤面を読み直す
    */
   onBoard?: () => void;
+  /**
+   * 見ている人の既読の位置が変わった（read_state イベント。ほかの端末で読んだときなど）。
+   * 中身はないので、受け取ったら既読の位置を読み直す
+   */
+  onReadState?: () => void;
 }
 
 /**
@@ -91,6 +96,7 @@ export const useMessageStream = (
       }
     });
     source.addEventListener("board", () => handlersRef.current.onBoard?.());
+    source.addEventListener("read_state", () => handlersRef.current.onReadState?.());
     return () => source.close();
   }, [gameUuid, connectionKey, enabled]);
 };

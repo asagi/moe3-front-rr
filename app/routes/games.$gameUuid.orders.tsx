@@ -248,6 +248,8 @@ export default function GameOrders({ loaderData }: Route.ComponentProps) {
       onMessage: (m) => {
         if (m.sender_kind !== "system") refresh();
       },
+      // ほかの端末で読んだら、タブバーの未読の印を合わせるために読み直す
+      onReadState: refresh,
     },
   );
 

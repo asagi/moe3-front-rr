@@ -30,6 +30,7 @@ import {
   withAssignedPowers,
 } from "~/lib/chat";
 import {
+  loadReadState,
   loadSeasonMessages,
   resolveChatViewer,
   streamConnectionKey,
@@ -44,7 +45,7 @@ import {
 } from "~/lib/game";
 import { requireGame, resolveSeason } from "~/lib/game.server";
 import { meContext } from "~/lib/me.server";
-import { useUnreadCounts } from "~/lib/read-state";
+import { reloadReadState, useUnreadCounts } from "~/lib/read-state";
 import { useMessageStream } from "~/lib/use-message-stream";
 import type { GameRouteHandle } from "./games.$gameUuid";
 import type { Route } from "./+types/games.$gameUuid.chat._index";
@@ -181,13 +182,20 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     myPower,
     // 開戦前夜と感想戦はオープンチャンネルだけ（独り言も出さない）
     channels,
-    // 未読の数を数える材料（既読の位置はブラウザに持つので、数えるのは画面側）
+    // 未読の数を数える材料（数えるのは画面側。読んだときに、ページを読み直さずに数を減らすため）
     unreadCandidates: unreadCandidatesOf(
       messages,
       { power: myPower, username: viewer.username },
       channels.map((c) => c.channel.id),
     ),
-    latestMessage: messages.at(-1)?.message_uuid ?? null,
+    // 既読の位置（サーバーに持つ。初めて開いた卓なら、ここまでを既読として記録する）
+    readState: await loadReadState(
+      context,
+      game,
+      messages.at(-1)?.message_uuid ?? null,
+    ),
+    // 既読の位置の持ち主（視点変更で変わる）
+    readViewer: viewer.username,
     // グループチャンネルを作れるときのメンバーの候補（作れなければ null）。
     // 進行中の卓の担当国のある参加者だけ。開戦前夜と感想戦はオープンチャンネルだけ、
     // 滅亡した国と管理人発言（管理者モード中）はグループチャンネルに書けないので作れない
@@ -240,8 +248,9 @@ const ChannelIndex = ({
   // チャンネルごとの未読の数（現在のシーズンだけ）
   const unreadCounts = useUnreadCounts(
     gameUuid,
+    data.readViewer,
     live ? data.unreadCandidates : null,
-    data.latestMessage,
+    data.readState,
   );
 
   // 新しい発言が届いたら、一覧（最後の発言など）を読み直す
@@ -253,6 +262,8 @@ const ChannelIndex = ({
     { connectionKey: streamKey, season, enabled: live },
     {
       onMessage: refresh,
+      // ほかの端末で読んだら、既読の位置を読み直す
+      onReadState: () => void reloadReadState(gameUuid, data.readViewer),
       // シーズンが進んだら、最新シーズンのオープンチャンネルに移る
       onSeason: () => void navigate(chatPath(gameUuid, null, OPEN_CHANNEL_ID)),
       // 撤退・調整フェイズになったら書き込めないので、命令画面に移る（そのフェイズですることの画面）

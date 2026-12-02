@@ -5,7 +5,11 @@ import { GameHeader } from "~/components/game-nav/GameHeader";
 import { GameTabBar } from "~/components/game-nav/GameTabBar";
 import { isBoardEditable } from "~/lib/board";
 import { summarizeChannels, unreadCandidatesOf } from "~/lib/chat";
-import { loadSeasonMessages, resolveChatViewer } from "~/lib/chat.server";
+import {
+  loadReadState,
+  loadSeasonMessages,
+  resolveChatViewer,
+} from "~/lib/chat.server";
 import {
   type GameDetail,
   POWERS,
@@ -111,9 +115,9 @@ const adminViewpointsOf = (
 };
 
 /**
- * タブバーの未読の印の材料（最新のシーズンの、見ている人のチャンネルの発言）。
+ * タブバーの未読の印の材料（最新のシーズンの、見ている人のチャンネルの発言と、既読の位置）。
  * チャンネル一覧を使う人（参加者と管理者モード中の管理者）が、書き込めるシーズンにいるときだけ。
- * 既読の位置はブラウザに持つので、未読かどうかは画面側で決める
+ * 未読の数は画面側で数える（読んだときに、ページを読み直さずに印を消すため）
  */
 const loadChatUnread = async (
   request: Request,
@@ -129,13 +133,17 @@ const loadChatUnread = async (
     messages,
     isOffGameSeason(season) ? null : viewer.power,
   );
+  const latest = messages.at(-1)?.message_uuid ?? null;
   return {
     candidates: unreadCandidatesOf(
       messages,
       { power: viewer.power, username: viewer.username },
       channels.map((c) => c.channel.id),
     ),
-    latest: messages.at(-1)?.message_uuid ?? null,
+    // 既読の位置（サーバーに持つ。初めて開いた卓なら、ここまでを既読として記録する）
+    readState: await loadReadState(context, game, latest),
+    // 既読の位置の持ち主（視点変更で変わる）
+    viewer: viewer.username,
   };
 };
 
@@ -211,8 +219,9 @@ export default function GameLayout({ loaderData }: Route.ComponentProps) {
   );
   const unreadCounts = useUnreadCounts(
     loaderData.gameUuid,
+    loaderData.chatUnread?.viewer ?? null,
     loaderData.chatUnread?.candidates ?? null,
-    loaderData.chatUnread?.latest ?? null,
+    loaderData.chatUnread?.readState ?? null,
   );
   const chatTo = useLastChatPath(
     loaderData.gameUuid,

@@ -30,4 +30,6 @@ export default [
   route("admin-impersonate", "routes/admin-impersonate.ts"),
   // 卓のメッセージの SSE（API から中継する）
   route("api/games/:gameUuid/stream", "routes/api.games.$gameUuid.stream.ts"),
+  // チャットの既読の位置（API へ中継する）
+  route("api/games/:gameUuid/read-state", "routes/api.games.$gameUuid.read-state.ts"),
 ] satisfies RouteConfig;
