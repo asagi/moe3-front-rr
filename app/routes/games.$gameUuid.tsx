@@ -80,6 +80,8 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     seasons: game.seasons,
     // 卓ヘッダにシーズンと並べて出す今のフェイズ名（現在のシーズンを見ているときだけ出す）
     phase: game.status === "in_progress" ? phaseLabel(game.phase_kind) : null,
+    // 卓ヘッダの >| の行き先を決める（メインフェイズなら外交の入口）
+    latestIsMain: game.status === "in_progress" && game.phase_kind === "main",
     // タブバーのチャットに未読の印を出すための材料
     chatUnread: await loadChatUnread(request, context, game),
     // 管理者用ヘッダの視点変更で選べる国（管理者モード中だけ）
@@ -154,6 +156,7 @@ const useSeasonNav = (
   season: string | null,
   seasons: string[],
   ordersEnabled: boolean,
+  latestIsMain: boolean,
 ): SeasonNav | undefined => {
   const location = useLocation();
   if (kind == null || season == null) return undefined;
@@ -165,6 +168,7 @@ const useSeasonNav = (
     pathname: location.pathname,
     search: location.search,
     ordersEnabled,
+    latestIsMain,
   });
 };
 
@@ -216,6 +220,7 @@ export default function GameLayout({ loaderData }: Route.ComponentProps) {
     loaderData.season,
     loaderData.seasons,
     loaderData.ordersEnabled,
+    loaderData.latestIsMain,
   );
   const unreadCounts = useUnreadCounts(
     loaderData.gameUuid,

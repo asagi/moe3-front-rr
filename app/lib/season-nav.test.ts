@@ -11,6 +11,7 @@ const nav = (o: Partial<SeasonNavInput> & Pick<SeasonNavInput, "kind" | "season"
     pathname: o.kind === "orders" ? `/games/${G}/orders` : `/games/${G}/chat/efg`,
     search: "",
     ordersEnabled: true,
+    latestIsMain: false,
     ...o,
   });
 
@@ -77,6 +78,7 @@ describe("buildSeasonNav", () => {
       pathname: `/games/${G}/chat/open`,
       search: "",
       ordersEnabled: false,
+      latestIsMain: false,
     });
     expect(n).toEqual({
       first: null,
@@ -108,10 +110,62 @@ describe("buildSeasonNav", () => {
       pathname: `/games/${G}/calendar`,
       search: "",
       ordersEnabled: true,
+      latestIsMain: true,
     });
     expect(n?.prevStep).toBeUndefined();
     expect(n?.nextStep).toBeUndefined();
     expect(n?.prev).toBe(`/games/${G}/calendar?season=1901s`);
+  });
+
+  describe("最新がメインフェイズのとき、>| は外交の入口（チャンネル一覧・ビューワー）", () => {
+    it("過去のシーズンの命令画面から", () => {
+      const n = nav({ kind: "orders", season: "1901f", latestIsMain: true });
+      expect(n?.latest).toBe(`/games/${G}/chat`);
+      // >> は最新のシーズンの命令画面で、>| と行き先が違うので押せる
+      expect(nav({ kind: "orders", season: "1902s", latestIsMain: true })?.next).toBe(
+        `/games/${G}/orders`,
+      );
+    });
+
+    it("最新のシーズンの命令画面からも押せる", () => {
+      expect(nav({ kind: "orders", season: "1902f", latestIsMain: true })?.latest).toBe(
+        `/games/${G}/chat`,
+      );
+    });
+
+    it("チャンネルを開いていても、同じチャンネルではなく外交の入口へ", () => {
+      const n = nav({ kind: "chat", season: "1901f", latestIsMain: true, search: "?season=1901f" });
+      expect(n?.latest).toBe(`/games/${G}/chat`);
+      expect(n?.next).toBe(`/games/${G}/chat/efg?season=1902s`);
+      // 最新のシーズンのチャンネル画面からも、チャンネル一覧へ移れる
+      expect(nav({ kind: "chat", season: "1902f", latestIsMain: true })?.latest).toBe(
+        `/games/${G}/chat`,
+      );
+    });
+
+    it("最新のシーズンのチャンネル一覧にいれば押せない", () => {
+      const n = nav({
+        kind: "chat",
+        season: "1902f",
+        latestIsMain: true,
+        pathname: `/games/${G}/chat`,
+      });
+      expect(n?.latest).toBeNull();
+    });
+
+    it("カレンダーは同じ画面のまま", () => {
+      const n = buildSeasonNav({
+        gameUuid: G,
+        kind: "calendar",
+        seasons,
+        season: "1901f",
+        pathname: `/games/${G}/calendar`,
+        search: "",
+        ordersEnabled: true,
+        latestIsMain: true,
+      });
+      expect(n?.latest).toBe(`/games/${G}/calendar`);
+    });
   });
 
   it("一覧にないシーズンなら undefined", () => {
