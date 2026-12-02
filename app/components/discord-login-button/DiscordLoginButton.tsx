@@ -25,7 +25,7 @@ export const DiscordLoginButton = ({
 );
 
 /** Discord 公式マーク（色は文字色に追従する） */
-const DiscordLogo = ({ className }: { className?: string }) => (
+export const DiscordLogo = ({ className }: { className?: string }) => (
   <svg
     className={className}
     viewBox="0 0 24 24"

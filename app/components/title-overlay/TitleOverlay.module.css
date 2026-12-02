@@ -22,6 +22,85 @@
   max-width: calc(100% - 32px);
 }
 
+/* 狭い画面では、引用文が地図からはみ出さないよう余白を詰める */
+@media (width < 480px) {
+  .card {
+    padding: 14px 20px;
+  }
+}
+
+/* タイトルの下の飾り線。左右の線は端に向かって薄くなる */
+.ornament {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px auto 0;
+  width: 70%;
+  color: var(--color-gray-500);
+}
+
+.ornament::before,
+.ornament::after {
+  flex: 1;
+  height: 1px;
+  content: "";
+}
+
+.ornament::before {
+  background: linear-gradient(to right, transparent, currentColor);
+}
+
+.ornament::after {
+  background: linear-gradient(to left, transparent, currentColor);
+}
+
+.ornamentMark {
+  font-size: 8px;
+  line-height: 1;
+}
+
+/* タイトルの下の引用文 */
+.quote {
+  margin-top: 10px;
+  max-width: 26em;
+  color: var(--color-gray-800);
+  font-size: clamp(11px, 3vw, 14px);
+  line-height: 1.6;
+  text-align: left;
+}
+
+.quote blockquote {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6em;
+}
+
+/* 締めの一文（中央に置く） */
+.emphasis {
+  font-weight: 700;
+  text-align: center;
+}
+
+.source {
+  margin-top: 6px;
+  color: var(--color-gray-500);
+  font-size: 0.85em;
+  text-align: right;
+}
+
+.source cite {
+  font-style: normal;
+}
+
+.source a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.source a:hover {
+  color: var(--color-brand);
+}
+
 .title {
   /* 古典的なセリフ体（トップページで Google Fonts から読み込む）。小文字もある書体にする */
   font-family: "Playfair Display", "Times New Roman", serif;
