@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countUnread, mergeReadState } from "~/lib/read-state";
+import { countUnread, mergeReadState, readPositionOf } from "~/lib/read-state";
 
 describe("countUnread", () => {
   const candidates = { open: ["01", "02", "03"], efg: ["02", "04"] };
@@ -38,5 +38,18 @@ describe("mergeReadState", () => {
   it("since は先に分かっているほうを使う", () => {
     expect(mergeReadState({ since: null, channels: {} }, { since: "02", channels: {} }).since).toBe("02");
     expect(mergeReadState(undefined, { since: "02", channels: {} }).since).toBe("02");
+  });
+});
+
+describe("readPositionOf", () => {
+  it("チャンネルの既読の位置。覚えていないチャンネルは since", () => {
+    const state = { since: "01", channels: { open: "03" } };
+    expect(readPositionOf("g-pos-1", "asagi", "open", state)).toBe("03");
+    expect(readPositionOf("g-pos-1", "asagi", "efg", state)).toBe("01");
+  });
+
+  it("since が未記録・既読の位置がなければ null", () => {
+    expect(readPositionOf("g-pos-2", "asagi", "open", { since: null, channels: {} })).toBeNull();
+    expect(readPositionOf("g-pos-3", "asagi", "open", null)).toBeNull();
   });
 });

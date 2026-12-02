@@ -7,6 +7,7 @@ import {
   useFetcher,
   useNavigate,
   useRevalidator,
+  useRouteLoaderData,
   useSearchParams,
 } from "react-router";
 import {
@@ -62,10 +63,10 @@ import {
 } from "~/lib/game";
 import { requireGame, resolveSeason } from "~/lib/game.server";
 import { meContext } from "~/lib/me.server";
-import { markChannelRead, reloadReadState } from "~/lib/read-state";
+import { markChannelRead, readPositionOf, reloadReadState } from "~/lib/read-state";
 import { useMessageStream } from "~/lib/use-message-stream";
 import { useStickyHeight } from "~/lib/use-sticky-height";
-import type { GameRouteHandle } from "./games.$gameUuid";
+import type { GameRouteHandle, loader as gameLoader } from "./games.$gameUuid";
 import type { Route } from "./+types/games.$gameUuid.chat.$channelId";
 
 export const handle: GameRouteHandle = {
@@ -415,6 +416,48 @@ export default function GameChatChannel({ loaderData }: Route.ComponentProps) {
     return member ? chatPath(gameUuid, loaderData.seasonParam, id) : null;
   };
 
+  // 開いた時点の既読の位置（「ここから未読」の区切りとスクロールに使う）。
+  // 開くとすぐに表示した発言まで既読にするので、その前の位置を、チャンネルとシーズンごとに 1 回だけ取っておく。
+  // 過去のシーズンは既読の管理の対象外なので使わない
+  const gameData = useRouteLoaderData<typeof gameLoader>("routes/games.$gameUuid");
+  const isLatest = season === loaderData.latestSeason;
+  const openKey = `${channelId}:${season}`;
+  const openedReadRef = useRef<{ key: string; readUpTo: string | null } | null>(null);
+  if (openedReadRef.current?.key !== openKey) {
+    openedReadRef.current = {
+      key: openKey,
+      readUpTo: isLatest
+        ? readPositionOf(
+            gameUuid,
+            self.username,
+            channelId,
+            gameData?.chatUnread?.readState ?? null,
+          )
+        : null,
+    };
+  }
+  const openedReadUpTo = openedReadRef.current.readUpTo;
+
+  // 開いたら、最新のシーズンなら「ここから未読」の区切りが見出しのバーのすぐ下に来るまで
+  // （未読がなければいちばん下まで）スクロールする。過去のシーズンはいちばん上のまま
+  const subHeaderRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!isLatest) return;
+    const frame = requestAnimationFrame(() => {
+      const marker = document.querySelector("[data-unread-marker]");
+      if (!marker) {
+        window.scrollTo({ top: document.documentElement.scrollHeight });
+        return;
+      }
+      // 見出しのバー（と、その下に固定した地図）の下端までが、固定したヘッダの高さ
+      const stickyBottom = subHeaderRef.current?.getBoundingClientRect().bottom ?? 0;
+      window.scrollTo({
+        top: marker.getBoundingClientRect().top + window.scrollY - stickyBottom - 8,
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [openKey, isLatest]);
+
   // 開いているチャンネルは、表示した発言まで既読にする（未読の数とタブバーの印に使う）。
   // オープンチャンネルに混ぜた密談は、そのグループチャンネルを開くまで既読にしない
   const lastUuid = messages.at(-1)?.message_uuid ?? null;
@@ -540,7 +583,7 @@ export default function GameChatChannel({ loaderData }: Route.ComponentProps) {
   return (
     <>
       {/* チャンネル一覧と同じく、卓ヘッダのすぐ下に固定する */}
-      <div className={styles.subHeader}>
+      <div ref={subHeaderRef} className={styles.subHeader}>
         <div className={styles.subHeaderInner}>
           {/* 開戦前夜と感想戦はオープンチャンネルだけなので、一覧へ戻るリンクを出さない */}
           {/* （見出しを中央に保つため、代わりに空の要素を置く） */}
@@ -625,6 +668,7 @@ export default function GameChatChannel({ loaderData }: Route.ComponentProps) {
           faceType={faceType}
           self={self}
           channelHref={channelId === OPEN_CHANNEL_ID ? channelHref : undefined}
+          readUpTo={openedReadUpTo}
           emptyText={
             filtering && messages.length > 0
               ? "フィルタの条件に合う発言はありません"

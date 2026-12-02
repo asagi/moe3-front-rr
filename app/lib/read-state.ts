@@ -60,6 +60,22 @@ export const countUnread = (
   return counts;
 };
 
+/**
+ * チャンネルの既読の位置（最後に読んだ発言の ID。覚えていないチャンネルは since）。分からなければ null。
+ * 手元で読んだ位置と、ローダーでサーバーから読んだ位置の、新しいほうを使う
+ */
+export const readPositionOf = (
+  gameUuid: string,
+  viewer: string,
+  channelId: string,
+  serverState: ReadState | null,
+): string | null => {
+  const local = store.get(storeKey(gameUuid, viewer));
+  const state = serverState ? mergeReadState(local, serverState) : local;
+  if (state?.since == null) return null;
+  return state.channels[channelId] ?? state.since;
+};
+
 /** 既読の位置の API を中継するリソースルート */
 const resourcePath = (gameUuid: string) =>
   `/api/games/${encodeURIComponent(gameUuid)}/read-state`;
