@@ -4,13 +4,15 @@
 //   開戦前夜 外交 → 開戦前夜 命令 → 1901春 外交 → 1901春 命令 → … → 感想戦 外交 → 感想戦 命令
 // - < >：この列の 1 つ前・1 つ後（外交と命令が交互に入れ替わる）
 // - << >>：同じ画面のまま 1 つ前・1 つ後のシーズン
+// カレンダーには出さない（シーズンはカレンダーそのものから選ぶ）。
 // - |< >|：同じ画面のまま開戦前夜・最新のシーズン。
 //   ただし外交と命令の画面の >| は、最新のフェイズですることの画面にする：
 //   撤退・調整フェイズなら最新のシーズンの命令画面、それ以外は最新のシーズンの
 //   外交の入口（オープンチャンネル。書き込めないときと第三者はログビューアー）。
 //   外交と命令の画面の > >> も、行き先が最新のシーズンなら >| と同じ行き先にする
 //   （最新のシーズンの、>| でない方の画面は、タブバーからだけ開く）。
-//   最新のシーズンの命令画面では、>| は押せない。< で最新のシーズンの外交に移るときも外交の入口へ
+//   最新のシーズンの命令画面では、>| は押せない。< で最新のシーズンの外交に移るときも外交の入口へ。
+//   命令画面の |< は、開戦前夜の外交（オープンチャンネル。終わっていればログビューアー）にする
 // 行き先がないボタン、今のページと同じところへ行くボタン、
 // 行き先が |< と同じになる << は押せない（null。>> は >| と同じ行き先でも押せる）。
 // 今のページと同じかは、パスとシーズンだけで比べる（フィルタなどのクエリの違いは見ない）
@@ -24,9 +26,9 @@ export interface SeasonNav {
   first: string | null;
   /** <<：1 つ前のシーズン（同じ画面） */
   prev: string | null;
-  /** <：外交と命令の列の 1 つ前。カレンダーでは出さない（undefined） */
+  /** <：外交と命令の列の 1 つ前 */
   prevStep?: string | null;
-  /** >：外交と命令の列の 1 つ後。カレンダーでは出さない（undefined） */
+  /** >：外交と命令の列の 1 つ後 */
   nextStep?: string | null;
   /** >>：1 つ後のシーズン（同じ画面） */
   next: string | null;
@@ -64,6 +66,8 @@ export const buildSeasonNav = ({
   latestIsOrders,
   latestChatPath,
 }: SeasonNavInput): SeasonNav | undefined => {
+  // カレンダーはシーズンをカレンダーから選ぶので、シーズンの切り替えを出さない
+  if (kind === "calendar") return undefined;
   const index = seasons.indexOf(season);
   if (index < 0) return undefined;
   const latestIndex = seasons.length - 1;
@@ -95,15 +99,12 @@ export const buildSeasonNav = ({
     to != null && placeOf(to) === here ? null : to;
   // 外交と命令の画面では、最新のシーズンへはフェイズですることの画面に行く
   const latestTarget =
-    kind === "calendar"
-      ? same(latestIndex)
-      : latestIsOrders && ordersEnabled
-        ? orders(latestIndex)
-        : latestChatPath;
-  /** 外交と命令の画面の > >> は、行き先が最新のシーズンなら >| と同じ行き先にする */
+    latestIsOrders && ordersEnabled ? orders(latestIndex) : latestChatPath;
+  /** > >> は、行き先が最新のシーズンなら >| と同じ行き先にする */
   const forward = (i: number, to: string | null) =>
-    kind !== "calendar" && i === latestIndex ? latestTarget : to;
-  const first = elsewhere(same(0));
+    i === latestIndex ? latestTarget : to;
+  // 命令画面の |< は、開戦前夜の命令画面でなく外交へ
+  const first = elsewhere(kind === "orders" ? chat(0) : same(0));
   // 最新のシーズンの命令画面（メインフェイズではタブバーから開く）では、>| は押せない
   const latest =
     kind === "orders" && index === latestIndex ? null : elsewhere(latestTarget);
@@ -121,7 +122,7 @@ export const buildSeasonNav = ({
   if (kind === "chat") {
     nav.prevStep = index > 0 ? orders(index - 1) : null;
     nav.nextStep = elsewhere(forward(index, orders(index)));
-  } else if (kind === "orders") {
+  } else {
     nav.prevStep = chat(index);
     nav.nextStep =
       index < latestIndex

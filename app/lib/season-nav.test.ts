@@ -33,7 +33,8 @@ describe("buildSeasonNav", () => {
 
   it("命令（1901 年秋）", () => {
     expect(nav({ kind: "orders", season: "1901f", search: "?season=1901f" })).toEqual({
-      first: `/games/${G}/orders?season=ready`,
+      // |< は開戦前夜の外交（終わったシーズンなのでログビューアー）
+      first: `/games/${G}/chat?season=ready`,
       prev: `/games/${G}/orders?season=1901s`,
       prevStep: `/games/${G}/chat?season=1901f`,
       nextStep: `/games/${G}/chat?season=1902s`,
@@ -85,6 +86,35 @@ describe("buildSeasonNav", () => {
     });
     expect(n?.prev).toBe(`${OPEN}?season=1901s&hide=system`);
     expect(n?.nextStep).toBe(`/games/${G}/orders?season=1901f`);
+  });
+
+  describe("命令画面の |< は開戦前夜の外交", () => {
+    it("1901 年春の命令：|< は開戦前夜の外交、<< は開戦前夜の命令（行き先が違うので押せる）", () => {
+      const n = nav({ kind: "orders", season: "1901s", search: "?season=1901s" });
+      expect(n?.first).toBe(`/games/${G}/chat?season=ready`);
+      expect(n?.prev).toBe(`/games/${G}/orders?season=ready`);
+    });
+
+    it("開戦前夜の命令：|< は開戦前夜の外交", () => {
+      const n = nav({ kind: "orders", season: "ready", search: "?season=ready" });
+      expect(n?.first).toBe(`/games/${G}/chat?season=ready`);
+      expect(n?.prev).toBeNull();
+    });
+
+    it("開戦前夜が最新（開始前）の命令：|< はオープンチャンネル", () => {
+      const n = buildSeasonNav({
+        gameUuid: G,
+        kind: "orders",
+        seasons: ["ready"],
+        season: "ready",
+        pathname: `/games/${G}/orders`,
+        search: "",
+        ordersEnabled: true,
+        latestIsOrders: false,
+        latestChatPath: OPEN,
+      });
+      expect(n?.first).toBe(OPEN);
+    });
   });
 
   it("一覧にないシーズンなら undefined", () => {
@@ -176,30 +206,19 @@ describe("buildSeasonNav", () => {
     });
   });
 
-  describe("カレンダー", () => {
-    const calendar = (season: string) =>
+  it("カレンダーには出さない", () => {
+    expect(
       buildSeasonNav({
         gameUuid: G,
         kind: "calendar",
         seasons,
-        season,
+        season: "1901f",
         pathname: `/games/${G}/calendar`,
-        search: season === "1902f" ? "" : `?season=${season}`,
+        search: "?season=1901f",
         ordersEnabled: true,
-        latestIsOrders: true,
+        latestIsOrders: false,
         latestChatPath: OPEN,
-      });
-
-    it("< > を出さない", () => {
-      const n = calendar("1901f");
-      expect(n?.prevStep).toBeUndefined();
-      expect(n?.nextStep).toBeUndefined();
-      expect(n?.prev).toBe(`/games/${G}/calendar?season=1901s`);
-    });
-
-    it(">| は同じ画面のまま", () => {
-      expect(calendar("1901f")?.latest).toBe(`/games/${G}/calendar`);
-      expect(calendar("1902f")?.latest).toBeNull();
-    });
+      }),
+    ).toBeUndefined();
   });
 });

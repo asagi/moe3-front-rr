@@ -10,7 +10,7 @@ export interface GameHeaderProps {
   /** ページ名やシーズン（「卓情報」「1901 年春」など） */
   title: string;
   /**
-   * 指定すると、タイトルの左右にシーズンを切り替えるボタンを出す（カレンダー・チャット・命令）。
+   * 指定すると、タイトルの左右にシーズンを切り替えるボタンを出す（チャット・命令）。
    * prevStep / nextStep があれば、外交と命令を交互にたどる < > も出す
    */
   seasonNav?: SeasonNav;
