@@ -418,6 +418,7 @@
   margin-bottom: 6px;
   color: #b91c1c;
   font-size: 12px;
+  text-align: center;
 }
 
 .composer textarea {
@@ -472,6 +473,12 @@
   border-color: var(--color-gray-300);
   background-color: var(--color-gray-100);
   color: var(--color-gray-700);
+}
+
+/* 書き込めない理由（滅亡した国の密談など）は、お知らせとして中央に出す */
+.composer textarea:disabled::placeholder,
+.composer textarea:read-only::placeholder {
+  text-align: center;
 }
 
 .sendButton {
