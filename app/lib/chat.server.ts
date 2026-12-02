@@ -1,5 +1,6 @@
 import { type RouterContextProvider, data } from "react-router";
-import { ApiError, getGameLogs } from "~/lib/api.server";
+import { ApiError, getGameLogs, getReadState, putReadStateSince } from "~/lib/api.server";
+import type { ReadState } from "~/lib/read-state";
 import { type GameDetail, type PowerCode, isEnded } from "~/lib/game";
 import { withAssignedPowers, assignedPowersOf } from "~/lib/chat";
 import { meContext } from "~/lib/me.server";
@@ -88,6 +89,29 @@ export const loadSeasonMessages = async (
       throw data("シーズンが見つかりませんでした", { status: 404 });
     }
     throw e;
+  }
+};
+
+/**
+ * チャットの既読の位置（未読の数を出すのに使う）。ログインしていなければ null。
+ * 初めて卓を開いたとき（まだ記録がない）は、その時点の最新の発言までを既読として記録する。
+ * 読めなくても画面は出したいので、失敗したら null（未読を出さないだけ）
+ * @param latest 今ある最新の発言の ID（発言がなければ null）
+ */
+export const loadReadState = async (
+  context: Readonly<RouterContextProvider>,
+  game: GameDetail,
+  latest: string | null,
+): Promise<ReadState | null> => {
+  const state = context.get(meContext);
+  if (state.kind !== "ok") return null;
+  try {
+    const readState = await getReadState(game.game_uuid, state.auth);
+    if (readState.since != null) return readState;
+    return await putReadStateSince(game.game_uuid, latest, state.auth);
+  } catch (e) {
+    console.error("既読の位置を読めませんでした", e);
+    return null;
   }
 };
 

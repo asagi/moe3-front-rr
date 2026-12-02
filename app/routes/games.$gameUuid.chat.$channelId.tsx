@@ -57,7 +57,7 @@ import {
 } from "~/lib/game";
 import { requireGame, resolveSeason } from "~/lib/game.server";
 import { meContext } from "~/lib/me.server";
-import { ensureReadState, markChannelRead } from "~/lib/read-state";
+import { markChannelRead, reloadReadState } from "~/lib/read-state";
 import { useMessageStream } from "~/lib/use-message-stream";
 import { useStickyHeight } from "~/lib/use-sticky-height";
 import type { GameRouteHandle } from "./games.$gameUuid";
@@ -399,12 +399,11 @@ export default function GameChatChannel({ loaderData }: Route.ComponentProps) {
     null;
   useEffect(() => {
     if (season !== loaderData.latestSeason) return;
-    ensureReadState(gameUuid, lastUuid);
-    if (readUuid) markChannelRead(gameUuid, channelId, readUuid);
+    if (readUuid) markChannelRead(gameUuid, self.username, channelId, readUuid);
   }, [
     gameUuid,
+    self.username,
     channelId,
-    lastUuid,
     readUuid,
     season,
     loaderData.latestSeason,
@@ -498,6 +497,8 @@ export default function GameChatChannel({ loaderData }: Route.ComponentProps) {
         }
       },
       onSeason: followSeason,
+      // ほかの端末で読んだら、既読の位置を読み直す（タブバーの未読の印）
+      onReadState: () => void reloadReadState(gameUuid, self.username),
       onPhase: (phase) => {
         const label = chatClosedPhaseLabel(phase);
         if (label) closeByPhase(label);
