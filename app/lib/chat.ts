@@ -84,7 +84,12 @@ export type SystemNotice =
       type: "territory_released";
       params: { province: string; old_power: PowerCode };
     }
-  | { type: "next_update_at_changed"; params: { next_update_at: string } };
+  | { type: "next_update_at_changed"; params: { next_update_at: string } }
+  /** 開戦前夜に、卓主が開始日と更新時刻（毎日の更新時刻）を変えた */
+  | {
+      type: "start_changed";
+      params: { start_at: string; first_period_hour: number };
+    };
 
 /** 外交メッセージ */
 export interface ChatMessage {

@@ -214,13 +214,18 @@ export const isEnded = (game: Pick<GameDetail, "status">) =>
 
 /**
  * 卓主が次回更新時刻を変えられるフェイズ（開戦前夜・メインフェイズ・感想戦）。変えられなければ null。
+ * 開戦前夜は、募集中（期限を延ばして募集を続ける）と開始待ちの両方。
  * 撤退・調整フェイズは、直後のメインフェイズで直せるので変えられない
  */
 export const ownerPhaseOf = (
   game: Pick<GameDetail, "status" | "phase_kind">,
 ): "ready" | "main" | "debrief" | null => {
   if (isEnded(game)) return null;
-  if (game.status === "ready" && game.phase_kind === "ready") return "ready";
+  if (
+    (game.status === "preparing" || game.status === "ready") &&
+    game.phase_kind === "ready"
+  )
+    return "ready";
   if (game.status === "in_progress" && game.phase_kind === "main") return "main";
   if (game.phase_kind === "debrief") return "debrief";
   return null;

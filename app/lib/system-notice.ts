@@ -146,6 +146,10 @@ export const noticeSegments = (
       return [
         `次回更新時刻が ${dateTimeLabel(notice.params.next_update_at)} に変わりました`,
       ];
+    case "start_changed":
+      return [
+        `開始日時が ${dateTimeLabel(notice.params.start_at)} に変わりました（毎日の更新時刻は ${notice.params.first_period_hour} 時）`,
+      ];
     case "power_returned":
       return [{ power: notice.params.power }, "が無政府状態から復帰しました"];
     default:
