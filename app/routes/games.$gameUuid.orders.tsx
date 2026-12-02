@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   data,
   redirect,
   useBlocker,
   useFetcher,
+  useNavigate,
   useRevalidator,
 } from "react-router";
 import { SeasonResultMap } from "~/components/board/SeasonResultMap";
@@ -22,6 +23,7 @@ import {
   putProgressConsensus,
 } from "~/lib/api.server";
 import { type BoardSnapshot, baseCode } from "~/lib/board";
+import { OPEN_CHANNEL_ID, chatPath } from "~/lib/chat";
 import { isLiveSeason, isOffGameSeason, isRecruiting } from "~/lib/game";
 import { requireGame, resolveSeason } from "~/lib/game.server";
 import { meContext } from "~/lib/me.server";
@@ -221,17 +223,27 @@ export default function GameOrders({ loaderData }: Route.ComponentProps) {
   const revalidator = useRevalidator();
   const fetcher = useFetcher<typeof action>();
 
+  // 確定していない変更があるときは、ページを離れる前に確認する
+  const [dirty, setDirty] = useState(false);
+  const onDirtyChange = useCallback((value: boolean) => setDirty(value), []);
+  const leaveWithoutConfirm = useUnsavedChangesGuard(dirty);
+
   // 状況が変わった・フェイズが進んだら読み直す（確定前の命令は、命令の中身が変わらない限り保つ）
   const refresh = () => {
     if (revalidator.state === "idle") void revalidator.revalidate();
   };
+  // メインフェイズが始まったら、外交画面（最新のシーズンのオープンチャンネル）に移る。
+  // 前のフェイズは締め切られていて、確定していない変更はもう確定できないので、確かめずに移る
+  const toDiplomacy = () =>
+    leaveWithoutConfirm(chatPath(gameUuid, null, OPEN_CHANNEL_ID));
   useMessageStream(
     gameUuid,
     { connectionKey: loaderData.streamKey, season, enabled: live },
     {
       onBoard: refresh,
-      onPhase: refresh,
-      onSeason: refresh,
+      // 撤退 → 調整のように、撤退・調整のあいだで進んだときは読み直すだけ
+      onPhase: (phase) => (phase === "main" ? toDiplomacy() : refresh()),
+      onSeason: toDiplomacy,
       // 発言が届いたら、タブバーのチャットに未読の印を出すために読み直す
       onMessage: (m) => {
         if (m.sender_kind !== "system") refresh();
@@ -244,11 +256,6 @@ export default function GameOrders({ loaderData }: Route.ComponentProps) {
   useEffect(() => {
     if (fetcher.state === "idle") setError(fetcher.data?.error ?? null);
   }, [fetcher.state, fetcher.data]);
-
-  // 確定していない変更があるときは、ページを離れる前に確認する
-  const [dirty, setDirty] = useState(false);
-  const onDirtyChange = useCallback((value: boolean) => setDirty(value), []);
-  useUnsavedChangesGuard(dirty);
 
   const showForm = orders != null && orders.needs_action;
 
@@ -395,11 +402,18 @@ const ResultLists = ({
   );
 };
 
-/** 確定していない変更があるときに、ページ内の移動とタブを閉じる操作の前に確認する */
+/**
+ * 確定していない変更があるときに、ページ内の移動とタブを閉じる操作の前に確認する。
+ * 確かめずに移る関数を返す（フェイズが進んで、変更がもう確定できなくなったときに使う）
+ */
 const useUnsavedChangesGuard = (dirty: boolean) => {
+  const navigate = useNavigate();
+  const bypassRef = useRef(false);
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
-      dirty && currentLocation.pathname !== nextLocation.pathname,
+      dirty &&
+      !bypassRef.current &&
+      currentLocation.pathname !== nextLocation.pathname,
   );
   useEffect(() => {
     if (blocker.state !== "blocked") return;
@@ -419,4 +433,8 @@ const useUnsavedChangesGuard = (dirty: boolean) => {
     window.addEventListener("beforeunload", onBeforeUnload);
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, [dirty]);
+  return (to: string) => {
+    bypassRef.current = true;
+    void navigate(to);
+  };
 };
