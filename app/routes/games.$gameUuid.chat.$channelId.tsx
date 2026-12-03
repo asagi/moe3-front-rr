@@ -33,6 +33,7 @@ import {
   type PersonalScope,
   appendMessage,
   assignedPowersOf,
+  boardPanelOf,
   channelIdOf,
   firstUnreadOf,
   channelMessages,
@@ -344,29 +345,13 @@ export async function action({ request, params, context }: Route.ActionArgs) {
   }
 }
 
-/**
- * チャット画面の地図に出すシーズン。見ているシーズンの直前のシーズンの行軍結果
- * （開戦前夜と 1901 年春は、開戦前夜の盤面＝初期配置）
- */
-const boardPanelOf = (seasons: string[], season: string) => {
-  const index = seasons.indexOf(season);
-  if (index < 0) return null;
-  const target = seasons[Math.max(index - 1, 0)];
-  return {
-    season: target,
-    label: target === "ready" ? "初期配置" : `${seasonLabel(target)}の結果`,
-    // 今のシーズン（開戦前夜の盤面の編集などで、まだ変わりうる）でなければ、結果はもう変わらない
-    cacheable: target !== seasons.at(-1),
-  };
-};
-
 export default function GameChatChannel({ loaderData }: Route.ComponentProps) {
   const { gameUuid, faceType, listPath, season, channelId, self, sender } =
     loaderData;
   const fetcher = useFetcher<typeof action>();
   const revalidator = useRevalidator();
   const navigate = useNavigate();
-  const [boardOpen, toggleBoard] = useBoardPanelOpen();
+  const [boardOpen, toggleBoard, boardAnimated] = useBoardPanelOpen();
   const openPath = chatPath(gameUuid, null, OPEN_CHANNEL_ID);
 
   // SSE で届いたメッセージを足していく。読み直したら loader の結果に戻す
@@ -667,6 +652,8 @@ export default function GameChatChannel({ loaderData }: Route.ComponentProps) {
             label={loaderData.boardPanel.label}
             cacheable={loaderData.boardPanel.cacheable}
             open={boardOpen}
+            animated={boardAnimated}
+            onClose={toggleBoard}
           />
         )}
       </div>

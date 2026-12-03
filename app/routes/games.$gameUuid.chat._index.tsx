@@ -10,12 +10,18 @@ import { ChannelList } from "~/components/chat/ChannelList";
 import { NewChannelForm } from "~/components/chat/NewChannelForm";
 import styles from "~/components/chat/Chat.module.css";
 import { ChatLogList } from "~/components/chat/ChatLogList";
+import {
+  BoardPanelButton,
+  ChatBoardPanel,
+  useBoardPanelOpen,
+} from "~/components/chat/ChatBoardPanel";
 import { ChatLogToolbar } from "~/components/chat/ChatLogToolbar";
 import {
   type ChatSelf,
   type LogCategory,
   OPEN_CHANNEL_ID,
   appendMessage,
+  boardPanelOf,
   assignedPowersOf,
   chatPath,
   filterLog,
@@ -156,6 +162,8 @@ export async function loader({ request, context }: Route.LoaderArgs) {
         adminViewAll(context),
       // 開戦前夜と感想戦はオープンチャンネルだけなので、フィルタも全体向けの発言だけにする
       openOnly: isOffGameSeason(season),
+      // 視点・フィルタのバーの地図ボタンで出す地図（見ているシーズンの直前のシーズンの結果）
+      boardPanel: season ? boardPanelOf(game.seasons, season) : null,
       live,
       streamAfter: messages.at(-1)?.message_uuid ?? null,
       streamKey:
@@ -326,6 +334,7 @@ const ChatLogViewer = ({
   const navigate = useNavigate();
   const revalidator = useRevalidator();
   const [searchParams, setSearchParams] = useSearchParams();
+  const [boardOpen, toggleBoard, boardAnimated] = useBoardPanelOpen();
 
   // SSE で届いたメッセージを足していく。読み直したら loader の結果に戻す
   const [messages, setMessages] = useState(data.messages);
@@ -412,7 +421,25 @@ const ChatLogViewer = ({
             ? (h) => updateParam("hidePowers", serializeHiddenPowers(h))
             : undefined
         }
-      />
+        actions={
+          data.boardPanel && (
+            <BoardPanelButton open={boardOpen} onClick={toggleBoard} />
+          )
+        }
+      >
+        {/* 地図を見ながらログを読めるよう、視点・フィルタのバーと一緒に固定する */}
+        {data.boardPanel && (
+          <ChatBoardPanel
+            gameUuid={gameUuid}
+            season={data.boardPanel.season}
+            label={data.boardPanel.label}
+            cacheable={data.boardPanel.cacheable}
+            open={boardOpen}
+            animated={boardAnimated}
+            onClose={toggleBoard}
+          />
+        )}
+      </ChatLogToolbar>
       <div
         className={`${styles.page} ${data.closedPhase ? styles.withPhaseDock : ""}`}
       >

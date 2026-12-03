@@ -677,11 +677,85 @@
   color: var(--color-brand);
 }
 
-/* 地図の大きさは命令画面と同じ（上限 660px） */
+/*
+ * 地図の入れ物。ロールカーテンのように、高さを 0 から中身の高さまで動かして開け閉めする
+ * （高さは ChatBoardPanel が入れる）
+ */
 .boardPanel {
+  position: relative;
+}
+
+/* 動いているあいだは中身を枠で切る */
+.boardPanelBody {
+  overflow: hidden;
+}
+
+.boardPanelAnimated .boardPanelBody {
+  transition: height 0.22s ease-out;
+}
+
+/* 動きを減らす設定なら、ほぼ一瞬で開け閉めする（終わりを知るために、0 ではなく少しだけ動かす） */
+@media (prefers-reduced-motion: reduce) {
+  .boardPanelAnimated .boardPanelBody {
+    transition-duration: 1ms;
+  }
+}
+
+/* 開き終わったら、地域の情報カードを地図の下にはみ出させる */
+.boardPanelSettled {
+  overflow: visible;
+}
+
+/* 地図の大きさは命令画面と同じ（上限 660px） */
+.boardPanelInner {
   margin: 0 auto;
   border-top: 1px solid var(--color-gray-200);
   max-width: 660px;
+}
+
+/*
+ * 地図の下端の中央に垂らす、上に巻き上げるつまみ（ロールカーテンのベロ）。
+ * バーの下の線に重ねて、バーから下に出ているように見せる
+ */
+.boardPanelPull {
+  display: flex;
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  justify-content: center;
+  align-items: center;
+  transform: translateX(-50%);
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.08);
+  border: 1px solid var(--color-gray-200);
+  border-top: 0;
+  border-radius: 0 0 10px 10px;
+  background-color: #fff;
+  width: 56px;
+  height: 21px;
+  color: var(--color-gray-500);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* 指で押しやすいよう、押せる範囲を見た目より広げる */
+.boardPanelPull::before {
+  position: absolute;
+  inset: -4px -12px -12px;
+  content: "";
+}
+
+@media (hover: hover) {
+  .boardPanelPull:hover:enabled {
+    color: var(--color-gray-800);
+  }
+}
+
+.boardPanelPull:active:enabled {
+  background-color: var(--color-gray-100);
+}
+
+.boardPanelPull:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 1px;
 }
 
 .boardPanelLabel {

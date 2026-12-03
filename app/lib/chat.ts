@@ -3,6 +3,7 @@ import {
   POWERS,
   POWER_LABELS,
   type PowerCode,
+  seasonLabel,
 } from "~/lib/game";
 
 /**
@@ -554,4 +555,20 @@ export const unreadCandidatesOf = (
     (result[id] ??= []).push(m.message_uuid);
   }
   return result;
+};
+
+/**
+ * チャット画面（チャンネル画面・ログビューアー）の地図に出すシーズン。見ているシーズンの直前のシーズンの行軍結果
+ * （開戦前夜と 1901 年春は、開戦前夜の盤面＝初期配置）
+ */
+export const boardPanelOf = (seasons: string[], season: string) => {
+  const index = seasons.indexOf(season);
+  if (index < 0) return null;
+  const target = seasons[Math.max(index - 1, 0)];
+  return {
+    season: target,
+    label: target === "ready" ? "初期配置" : `${seasonLabel(target)}の結果`,
+    // 今のシーズン（開戦前夜の盤面の編集などで、まだ変わりうる）でなければ、結果はもう変わらない
+    cacheable: target !== seasons.at(-1),
+  };
 };

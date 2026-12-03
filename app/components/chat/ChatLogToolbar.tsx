@@ -29,6 +29,10 @@ export interface ChatLogToolbarProps {
    * inline: ボタンだけを出す（チャンネル画面の見出しのバーの右端に置く）
    */
   variant?: "bar" | "inline";
+  /** ツールバーの右端に足すボタン（地図のボタン） */
+  actions?: ReactNode;
+  /** バーの下に、バーと一緒に固定して出すもの（地図。bar のときだけ） */
+  children?: ReactNode;
 }
 
 /** ログビューアーの上のツールバー（視点変更とフィルタ）。オープンチャンネルではフィルタだけを使う */
@@ -42,6 +46,8 @@ export const ChatLogToolbar = ({
   hiddenPowers,
   onHiddenPowersChange,
   variant = "bar",
+  actions,
+  children,
 }: ChatLogToolbarProps) => {
   const [open, setOpen] = useState<"pov" | "filter" | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -106,6 +112,7 @@ export const ChatLogToolbar = ({
       >
         <FilterIcon />
       </ToolButton>
+      {actions}
 
       {open === "pov" && onPovChange && (
         // iOS の Safari では fieldset の legend が枠の外にずれて描かれるので、div と見出しで組む
@@ -192,7 +199,12 @@ export const ChatLogToolbar = ({
   );
   if (variant === "inline") return toolbar;
   // 卓ヘッダのすぐ下に固定するバー（中身はページと同じ幅にそろえる）
-  return <div className={styles.toolbarBar}>{toolbar}</div>;
+  return (
+    <div className={styles.toolbarBar}>
+      {toolbar}
+      {children}
+    </div>
+  );
 };
 
 const ToolButton = ({
