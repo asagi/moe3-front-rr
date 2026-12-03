@@ -24,6 +24,14 @@ body {
   --min-width: 375px;
   /* PC で開いても、スマホと同じ縦長のレイアウトのまま、この幅で中央に置く */
   --app-max-width: 600px;
+  /*
+   * 卓の画面下のタブバー。アイコンの下に空ける余白と、余白込みの高さ。
+   * 画面の下端だとホームバーなどのジェスチャーと重なって押しにくいので、
+   * 端末の安全領域（root.tsx の viewport-fit=cover で値が入る）を少し詰めた分か、それがなければ 8px 空ける。
+   * 安全領域をそのまま空けると、ホームバーとの間が開きすぎるため（iPhone 11 で 34px → 20px）
+   */
+  --tab-bar-bottom-space: max(8px, env(safe-area-inset-bottom) - 14px);
+  --tab-bar-height: calc(56px + var(--tab-bar-bottom-space));
 }
 
 /*
@@ -41,6 +49,8 @@ html:has(.app-frame) body {
   margin: 0 auto;
   min-height: 100dvh;
   max-width: var(--app-max-width);
+  /* viewport-fit=cover で画面の下端まで描くので、いちばん下の中身がホームバーに重ならないようにする */
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
 @layer base {

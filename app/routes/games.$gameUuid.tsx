@@ -261,7 +261,8 @@ export default function GameLayout({ loaderData }: Route.ComponentProps) {
 
   return (
     // 画面下のタブバーに隠れないよう、下に余白を取る
-    <div className="w-full pb-[calc(56px+env(safe-area-inset-bottom))]">
+    // （安全領域の分はアプリの枠 .app-frame が取っているので、そのぶんを引く）
+    <div className="w-full pb-[calc(var(--tab-bar-height)-env(safe-area-inset-bottom))]">
       {/* 卓ヘッダはサイトヘッダのすぐ下に固定する（高さを測るまでは、管理者の帯がないときの 47px） */}
       {/* 地図の情報カード（z-index 20）より上、サイトヘッダ（30）より下 */}
       <div

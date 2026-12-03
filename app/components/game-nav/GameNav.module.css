@@ -78,7 +78,8 @@ a.seasonNavButton:hover {
   max-width: var(--app-max-width);
   border-top: 1px solid var(--color-gray-200);
   background-color: #fff;
-  padding-bottom: env(safe-area-inset-bottom);
+  /* 下端に寄せすぎると押しにくいので持ち上げる（app.css の --tab-bar-bottom-space） */
+  padding-bottom: var(--tab-bar-bottom-space);
 }
 
 .tabBar ul {

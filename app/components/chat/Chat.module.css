@@ -391,7 +391,7 @@
   margin-inline: auto;
   max-width: var(--app-max-width);
   right: 0;
-  bottom: calc(56px + env(safe-area-inset-bottom));
+  bottom: var(--tab-bar-height);
   left: 0;
   /*
    * 見出しのバー（24）と同じ高さで、あとに置いているので上に出る。
