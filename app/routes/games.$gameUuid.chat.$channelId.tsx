@@ -66,7 +66,11 @@ import {
 } from "~/lib/game";
 import { requireGame, resolveSeason } from "~/lib/game.server";
 import { meContext } from "~/lib/me.server";
-import { markChannelRead, readPositionOf, reloadReadState } from "~/lib/read-state";
+import {
+  markChannelRead,
+  readPositionOf,
+  reloadReadState,
+} from "~/lib/read-state";
 import { useMessageStream } from "~/lib/use-message-stream";
 import { useStickyHeight } from "~/lib/use-sticky-height";
 import type { GameRouteHandle, loader as gameLoader } from "./games.$gameUuid";
@@ -351,7 +355,7 @@ export default function GameChatChannel({ loaderData }: Route.ComponentProps) {
   const fetcher = useFetcher<typeof action>();
   const revalidator = useRevalidator();
   const navigate = useNavigate();
-  const [boardOpen, toggleBoard, boardAnimated] = useBoardPanelOpen();
+  const [boardOpen, toggleBoard] = useBoardPanelOpen();
   const openPath = chatPath(gameUuid, null, OPEN_CHANNEL_ID);
 
   // SSE で届いたメッセージを足していく。読み直したら loader の結果に戻す
@@ -406,10 +410,14 @@ export default function GameChatChannel({ loaderData }: Route.ComponentProps) {
   // 開いた時点の既読の位置（「ここから未読」の区切りとスクロールに使う）。
   // 開くとすぐに表示した発言まで既読にするので、その前の位置を、チャンネルとシーズンごとに 1 回だけ取っておく。
   // 過去のシーズンは既読の管理の対象外なので使わない
-  const gameData = useRouteLoaderData<typeof gameLoader>("routes/games.$gameUuid");
+  const gameData = useRouteLoaderData<typeof gameLoader>(
+    "routes/games.$gameUuid",
+  );
   const isLatest = season === loaderData.latestSeason;
   const openKey = `${channelId}:${season}`;
-  const openedReadRef = useRef<{ key: string; readUpTo: string | null } | null>(null);
+  const openedReadRef = useRef<{ key: string; readUpTo: string | null } | null>(
+    null,
+  );
   if (openedReadRef.current?.key !== openKey) {
     openedReadRef.current = {
       key: openKey,
@@ -437,9 +445,14 @@ export default function GameChatChannel({ loaderData }: Route.ComponentProps) {
         return;
       }
       // 見出しのバー（と、その下に固定した地図）の下端までが、固定したヘッダの高さ
-      const stickyBottom = subHeaderRef.current?.getBoundingClientRect().bottom ?? 0;
+      const stickyBottom =
+        subHeaderRef.current?.getBoundingClientRect().bottom ?? 0;
       window.scrollTo({
-        top: marker.getBoundingClientRect().top + window.scrollY - stickyBottom - 8,
+        top:
+          marker.getBoundingClientRect().top +
+          window.scrollY -
+          stickyBottom -
+          8,
       });
     });
     return () => cancelAnimationFrame(frame);
@@ -652,7 +665,6 @@ export default function GameChatChannel({ loaderData }: Route.ComponentProps) {
             label={loaderData.boardPanel.label}
             cacheable={loaderData.boardPanel.cacheable}
             open={boardOpen}
-            animated={boardAnimated}
             onClose={toggleBoard}
           />
         )}

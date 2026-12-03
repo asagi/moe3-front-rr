@@ -687,16 +687,13 @@
 
 /* 動いているあいだは中身を枠で切る */
 .boardPanelBody {
-  overflow: hidden;
-}
-
-.boardPanelAnimated .boardPanelBody {
   transition: height 0.22s ease-out;
+  overflow: hidden;
 }
 
 /* 動きを減らす設定なら、ほぼ一瞬で開け閉めする（終わりを知るために、0 ではなく少しだけ動かす） */
 @media (prefers-reduced-motion: reduce) {
-  .boardPanelAnimated .boardPanelBody {
+  .boardPanelBody {
     transition-duration: 1ms;
   }
 }

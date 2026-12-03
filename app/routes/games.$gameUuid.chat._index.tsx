@@ -334,7 +334,7 @@ const ChatLogViewer = ({
   const navigate = useNavigate();
   const revalidator = useRevalidator();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [boardOpen, toggleBoard, boardAnimated] = useBoardPanelOpen();
+  const [boardOpen, toggleBoard] = useBoardPanelOpen();
 
   // SSE で届いたメッセージを足していく。読み直したら loader の結果に戻す
   const [messages, setMessages] = useState(data.messages);
@@ -435,7 +435,6 @@ const ChatLogViewer = ({
             label={data.boardPanel.label}
             cacheable={data.boardPanel.cacheable}
             open={boardOpen}
-            animated={boardAnimated}
             onClose={toggleBoard}
           />
         )}

@@ -51,11 +51,6 @@ export interface ChatBoardPanelProps {
   cacheable: boolean;
   /** 出しているか（出していないときも、すぐ出せるように先に読んでおく） */
   open: boolean;
-  /**
-   * 開け閉めを動かして見せるか（ボタンで切り替えたときだけ。
-   * 画面を開いたときに、覚えていた状態に戻すところは動かさない）
-   */
-  animated: boolean;
   /** 地図の下のつまみ（ベロ）を押したとき */
   onClose: () => void;
 }
@@ -70,7 +65,6 @@ export const ChatBoardPanel = ({
   label,
   cacheable,
   open,
-  animated,
   onClose,
 }: ChatBoardPanelProps) => {
   const [data, setData] = useState<{
@@ -111,12 +105,6 @@ export const ChatBoardPanel = ({
     if (!el) return;
     if (open) setMounted(true);
     else setSettled(false);
-    if (!animated) {
-      el.style.height = open ? "" : "0px";
-      if (open) setSettled(true);
-      else setMounted(false);
-      return;
-    }
     const from = el.getBoundingClientRect().height;
     const to = open ? el.scrollHeight : 0;
     if (from === to) {
@@ -127,7 +115,7 @@ export const ChatBoardPanel = ({
     // 始まりの高さを確定させてから、終わりの高さを入れる
     void el.offsetHeight;
     el.style.height = `${to}px`;
-  }, [open, animated]);
+  }, [open]);
 
   const handleTransitionEnd = (e: TransitionEvent<HTMLDivElement>) => {
     if (e.target !== e.currentTarget || e.propertyName !== "height") return;
@@ -137,9 +125,7 @@ export const ChatBoardPanel = ({
   const shown = open || mounted;
   const value = data?.season === season ? data.value : undefined;
   return (
-    <div
-      className={`${styles.boardPanel} ${animated ? styles.boardPanelAnimated : ""}`}
-    >
+    <div className={styles.boardPanel}>
       <div
         ref={bodyRef}
         className={`${styles.boardPanelBody} ${settled ? styles.boardPanelSettled : ""}`}
@@ -193,36 +179,14 @@ export const ChatBoardPanel = ({
   );
 };
 
-const STORAGE_KEY = "moe3:chat-board-panel";
-
 /**
- * 地図を出しているか（ブラウザに覚え、チャンネルや卓を移っても同じ状態にする。最初は出さない）。
- * チャンネル画面とログビューアーで同じ状態を使う
+ * 地図を出しているか。画面を開いたときは、いつも出さない状態から始める
+ * （前の状態は覚えない。チャンネルを移っても画面が同じなら、そのまま保つ）
  */
 export const useBoardPanelOpen = () => {
   const [open, setOpen] = useState(false);
-  // ボタンで切り替えたか（覚えていた状態に戻すときは、開け閉めを動かさない）
-  const [animated, setAnimated] = useState(false);
-  useEffect(() => {
-    try {
-      setOpen(window.localStorage.getItem(STORAGE_KEY) === "1");
-    } catch {
-      // 読めない環境では出さない状態から
-    }
-  }, []);
-  const toggle = () => {
-    setAnimated(true);
-    setOpen((prev) => {
-      const next = !prev;
-      try {
-        window.localStorage.setItem(STORAGE_KEY, next ? "1" : "0");
-      } catch {
-        // 覚えられなくても切り替えはできる
-      }
-      return next;
-    });
-  };
-  return [open, toggle, animated] as const;
+  const toggle = () => setOpen((prev) => !prev);
+  return [open, toggle] as const;
 };
 
 /** 見出しのバーの右端に置く、地図の表示・非表示を切り替えるボタン */
