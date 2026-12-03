@@ -98,7 +98,10 @@ const Tab = ({
         <NavLink
           to={to}
           end={end}
-          className={styles.tab}
+          // 移り先のデータを待っている間も青くする（押せたことがすぐ分かるように）
+          className={({ isPending }) =>
+            isPending ? `${styles.tab} ${styles.pending}` : styles.tab
+          }
           aria-label={label}
           title={label}
           // 今のページと同じところなら移らない（移り直すとスクロールの位置がいちばん上に戻るため）
