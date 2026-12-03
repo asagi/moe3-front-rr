@@ -38,20 +38,36 @@ describe("arrowOrdersOf", () => {
     expect(orders).toHaveLength(main.length);
   });
 
-  it("撤退フェイズで解体されたユニットの、行軍の命令の線は消す", () => {
+  it("撤退フェイズで解体されたユニットの、行軍の命令の線も描く", () => {
     const disband = order({ power: "f", location: "bur", order_kind: "disband", status: "unresolved" });
     const orders = arrowOrdersOf(season({ status: "closed", orders: [disband] }));
-    expect(orders.some((o) => o.location === "bur" && o.order_kind === "support")).toBe(false);
-    // 撤退フェイズの命令は描く（解体は OrderArrows が描かない）
+    expect(orders.some((o) => o.location === "bur" && o.order_kind === "support")).toBe(true);
+    // 撤退フェイズの命令も描く（解体は OrderArrows が描かない）
     expect(orders).toContain(disband);
-    expect(orders).toHaveLength(main.length);
+    expect(orders).toHaveLength(main.length + 1);
   });
 
-  it("撤退に失敗したユニットの、行軍の命令の線も消す", () => {
+  it("撤退に失敗したユニットの、行軍の命令の線も描く", () => {
     const retreat = order({ power: "f", location: "bur", order_kind: "retreat", dest: "pic", status: "failure" });
     const orders = arrowOrdersOf(season({ status: "closed", orders: [retreat] }));
-    expect(orders.some((o) => o.location === "bur" && o.order_kind === "support")).toBe(false);
+    expect(orders.some((o) => o.location === "bur" && o.order_kind === "support")).toBe(true);
     expect(orders).toContain(retreat);
+  });
+
+  it("無効な支援・輸送は描かない（ほかの結果の支援・輸送は描く）", () => {
+    const extra: ResultOrder[] = [
+      order({ power: "i", location: "ven", order_kind: "support", status: "invalid", target_location: "rom", target_dest: "apu" }),
+      order({ power: "t", location: "bla", unit_kind: "f", order_kind: "convoy", status: "invalid", target_location: "sev", target_dest: "ank" }),
+      order({ power: "a", location: "tyr", order_kind: "support", status: "cut", target_location: "vie" }),
+    ];
+    const orders = arrowOrdersOf({
+      main_phase: { status: "closed", orders: [...main, ...extra] },
+      retreat_phase: null,
+      adjustment_phase: null,
+    });
+    expect(orders.some((o) => o.status === "invalid")).toBe(false);
+    expect(orders).toContain(extra[2]);
+    expect(orders).toHaveLength(main.length + 1);
   });
 
   it("撤退に成功したユニットの、行軍の命令の線は残す", () => {

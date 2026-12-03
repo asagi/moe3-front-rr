@@ -171,6 +171,20 @@ const loadDislodgerMarks = (data: BoardState) =>
       </svg>
     ));
 
+// 調整フェイズで解体されたユニットの周りの、放射状の短い線（パッと消えた効果線。ユニットの下に敷く）
+const loadDisbandedMarks = (data: BoardState) =>
+  data.units
+    .filter((unit) => unit.disbanded)
+    .map((unit) => (
+      <svg
+        className={`${styles[`unit-on-${unit.location.split("_")[0]}`]} ${styles.disbanded}`}
+        key={`disbanded-${unit.location}`}
+        aria-hidden="true"
+      >
+        <use xlinkHref="#disbanded" />
+      </svg>
+    ));
+
 // 選んでいる地域の印（〇）。その地域のユニットの表示位置に重ねる
 const loadSelection = (selectedCode?: string | null) => {
   if (!selectedCode) return null;
@@ -210,6 +224,7 @@ export default function Board({
   const Units = loadUnits(data);
   const DislodgedMarks = loadDislodgedMarks(data);
   const DislodgerMarks = loadDislodgerMarks(data);
+  const DisbandedMarks = loadDisbandedMarks(data);
   const SupplyCenters = loadSupplyCenters(data);
   const Anchors = loadAnchors(data);
   const Selection = loadSelection(selectedCode);
@@ -246,6 +261,7 @@ export default function Board({
         {/* units */}
         <div className={styles.units}>
           {DislodgerMarks}
+          {DisbandedMarks}
           {Units}
           {DislodgedMarks}
           {Anchors}

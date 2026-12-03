@@ -88,7 +88,7 @@ export const AfterRetreat: Story = {
   },
 };
 
-/** 調整フェイズのあと。解体されたユニット（マルセイユのフランス陸軍）を半透明で描く（× は付けない） */
+/** 調整フェイズのあと。解体されたユニット（マルセイユのフランス陸軍）を半透明で描き、放射状の短い線で囲む（× は付けない） */
 export const AfterAdjustment: Story = {
   args: {
     boardData: {

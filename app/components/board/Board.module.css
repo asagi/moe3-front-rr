@@ -903,6 +903,19 @@
   opacity: 0.4;
 }
 
+/*
+ * 調整フェイズで解体されたユニットの周りの、放射状の短い線（パッと消えた効果線）。
+ * 色は撃退したユニットの星形の枠と同じにして、白く縁取ってどの色の地域の上でも見えるようにする
+ */
+.disbanded {
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff);
+  transform: scale(2.1);
+  transform-origin: center;
+  stroke: #d97706;
+  stroke-width: 28px;
+  pointer-events: none;
+}
+
 /* 敵ユニットを撃退して移動してきたユニットの周りの星形の枠（国に関係なく同じ色） */
 .dislodger {
   filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff);

@@ -17,32 +17,22 @@ const isClosed = (phase: SeasonResult["retreat_phase"]) =>
   phase?.status === "closed";
 
 /**
- * 撤退フェイズで盤面から消えたユニットがいた地域（ベースのコード）。
- * 撤退フェイズの命令は敗退したユニットごとに 1 件あり、解体したか、撤退に失敗したものが消える
+ * 無効な支援・輸送（対象のユニットが、支援・輸送したとおりに動かなかったものなど）。
+ * 何の働きもしていないので、地図には描かない
  */
-export const removedInRetreat = (result: SeasonResult): Set<string> => {
-  if (!result.retreat_phase || !isClosed(result.retreat_phase)) return new Set();
-  return new Set(
-    result.retreat_phase.orders
-      .filter(
-        (o) =>
-          o.order_kind === "disband" ||
-          (o.order_kind === "retreat" && !isSuccessStatus(o.status)),
-      )
-      .map((o) => baseCode(o.location)),
-  );
-};
+const isInvalidSupportOrConvoy = (o: ResultOrder) =>
+  (o.order_kind === "support" || o.order_kind === "convoy") &&
+  o.status === "invalid";
 
 /**
  * 地図に描く命令の矢印（締め切られた行軍と撤退の結果）。
- * 撤退フェイズで盤面から消えたユニットが行軍フェイズに出した命令は、どこから出た線か
- * 分からなくなるので描かない（撤退に成功したユニットは、撤退の矢印が同じ位置から出るので残す）
+ * 撤退フェイズで盤面から消えたユニット（解体・撤退の失敗）が行軍フェイズに出した命令も描く。
+ * 無効な支援・輸送は描かない
  */
 export const arrowOrdersOf = (result: SeasonResult | null): ResultOrder[] => {
   if (!result) return [];
-  const removed = removedInRetreat(result);
   const main = isClosed(result.main_phase)
-    ? result.main_phase.orders.filter((o) => !removed.has(baseCode(o.location)))
+    ? result.main_phase.orders.filter((o) => !isInvalidSupportOrConvoy(o))
     : [];
   const retreat =
     result.retreat_phase && isClosed(result.retreat_phase)
