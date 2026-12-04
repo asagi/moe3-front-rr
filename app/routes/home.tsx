@@ -44,6 +44,14 @@ export default function Home() {
           稼働中の卓を見る
           <span aria-hidden="true">→</span>
         </Link>
+        {/* 終わった卓は二番目の入口。大きさは稼働中の卓と揃え、白地にサイトの色の枠と文字で区別する */}
+        <Link
+          to="/games/closed"
+          className="mt-3 inline-flex w-full max-w-80 items-center justify-center gap-2 rounded-full border-2 border-brand bg-white px-6 py-3.5 text-base leading-none font-bold text-brand shadow-md transition-colors hover:bg-brand hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        >
+          終了した卓を見る
+          <span aria-hidden="true">→</span>
+        </Link>
       </div>
       {/* 歓迎メッセージ（ログインの説明を含む） */}
       <Greeting />

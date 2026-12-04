@@ -11,6 +11,7 @@ export default [
     route("mypage", "routes/mypage.tsx"),
     route("games", "routes/games.tsx"),
     route("games/new", "routes/games.new.tsx"),
+    route("games/closed", "routes/games.closed.tsx"),
     // 卓内のページ（卓ヘッダと画面下のタブバーを共通で出す）
     route("games/:gameUuid", "routes/games.$gameUuid.tsx", [
       index("routes/games.$gameUuid._index.tsx"),
@@ -31,7 +32,13 @@ export default [
   // 卓のメッセージの SSE（API から中継する）
   route("api/games/:gameUuid/stream", "routes/api.games.$gameUuid.stream.ts"),
   // チャットの既読の位置（API へ中継する）
-  route("api/games/:gameUuid/read-state", "routes/api.games.$gameUuid.read-state.ts"),
+  route(
+    "api/games/:gameUuid/read-state",
+    "routes/api.games.$gameUuid.read-state.ts",
+  ),
   // チャット画面の地図に出す、シーズンの盤面と結果
-  route("api/games/:gameUuid/board-panel", "routes/api.games.$gameUuid.board-panel.ts"),
+  route(
+    "api/games/:gameUuid/board-panel",
+    "routes/api.games.$gameUuid.board-panel.ts",
+  ),
 ] satisfies RouteConfig;

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { Link } from "react-router";
 import { GameList } from "~/components/game-list/GameList";
+import { GamePager, parsePage } from "~/components/game-list/GamePager";
 import { listGames } from "~/lib/api.server";
 import { meContext } from "~/lib/me.server";
 import { shareCardMeta } from "~/lib/site";
@@ -16,12 +16,6 @@ export function meta({}: Route.MetaArgs) {
 
 /** 1 ページの件数 */
 const PER_PAGE = 20;
-
-/** ?page= を 1 以上の整数として読む（不正な値は 1 ページ目） */
-const parsePage = (value: string | null) => {
-  const page = Number(value);
-  return Number.isInteger(page) && page >= 1 ? page : 1;
-};
 
 /** 稼働中（終了・中止以外）の卓を取得する。ゲストも見られる */
 export async function loader({ request, context }: Route.LoaderArgs) {
@@ -48,9 +42,6 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   }
 }
 
-const pagerLink =
-  "rounded-full px-4 py-2 text-sm leading-none font-bold text-gray-700 shadow-[inset_0_0_0_1px_rgb(0_0_0_/_0.15)] hover:bg-white";
-
 /** 稼働中の卓一覧 */
 export default function Games({ loaderData }: Route.ComponentProps) {
   const { page, totalPages, recruiting, running } = loaderData;
@@ -67,34 +58,7 @@ export default function Games({ loaderData }: Route.ComponentProps) {
         <GameList games={running} emptyMessage="進行中の卓はありません" />
       </Section>
 
-      {totalPages > 1 && (
-        <nav
-          aria-label="ページ送り"
-          className="flex items-center justify-center gap-4"
-        >
-          {page > 1 ? (
-            <Link to={`?page=${page - 1}`} className={pagerLink}>
-              前へ
-            </Link>
-          ) : (
-            <span className={`${pagerLink} invisible`} aria-hidden>
-              前へ
-            </span>
-          )}
-          <span className="text-sm text-gray-600">
-            {page} / {totalPages}
-          </span>
-          {page < totalPages ? (
-            <Link to={`?page=${page + 1}`} className={pagerLink}>
-              次へ
-            </Link>
-          ) : (
-            <span className={`${pagerLink} invisible`} aria-hidden>
-              次へ
-            </span>
-          )}
-        </nav>
-      )}
+      <GamePager page={page} totalPages={totalPages} />
     </div>
   );
 }
