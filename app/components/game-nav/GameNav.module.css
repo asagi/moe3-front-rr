@@ -33,12 +33,15 @@
 
 .seasonNavButton {
   display: inline-flex;
+  position: relative;
   justify-content: center;
   align-items: center;
-  border-radius: 6px;
+  transition: color 0.15s;
   width: 32px;
   height: 32px;
   color: var(--color-gray-700);
+  /* 押したときの反応は下の :active で出すので、ブラウザの灰色の四角は消す */
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* 狭い画面では、6 つのボタンとシーズン名が収まるようボタンを詰める */
@@ -57,8 +60,58 @@
   }
 }
 
-a.seasonNavButton:hover {
-  background-color: var(--color-gray-100);
+/* 押したときの反応はタブバー（下の .tab）にそろえる */
+
+/* アイコンの後ろの丸（押している間だけ出す） */
+a.seasonNavButton::before {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0.6);
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
+  opacity: 0;
+  border-radius: 50%;
+  background-color: var(--color-gray-200);
+  width: 32px;
+  height: 32px;
+  content: "";
+}
+
+a.seasonNavButton svg {
+  position: relative;
+  transition: transform 0.15s;
+}
+
+/* 押している間（指を離す前から反応させる。通信を待たない） */
+a.seasonNavButton:active::before {
+  transform: translate(-50%, -50%) scale(1);
+  transition: none;
+  opacity: 1;
+}
+
+a.seasonNavButton:active svg {
+  transform: scale(0.88);
+  transition: none;
+}
+
+/* スマホでは、押したあとも hover の色が残るので、マウスのときだけにする */
+@media (hover: hover) {
+  a.seasonNavButton:hover {
+    color: var(--color-gray-900);
+  }
+}
+
+/* 移ろうとしている間（移り先のデータを待っている間）は青くして、押せたことが分かるようにする */
+a.seasonNavButton.pending {
+  color: var(--color-brand);
+}
+
+a.seasonNavButton:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: -2px;
+  border-radius: 8px;
 }
 
 .seasonNavButton[aria-disabled="true"] {
