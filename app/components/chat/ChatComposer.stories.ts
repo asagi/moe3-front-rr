@@ -74,6 +74,16 @@ export const Disabled: Story = {
   },
 };
 
+/** 送信中（反映されるまで入力欄をグレーにし、送信ボタンを押せなくする） */
+export const Submitting: Story = {
+  args: { submitting: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("textbox")).toHaveAttribute("readonly");
+    await expect(canvas.getByRole("button", { name: "送信" })).toBeDisabled();
+  },
+};
+
 /** 送信に失敗したとき */
 export const WithError: Story = {
   args: { error: "担当国が滅亡したため、書き込めません。" },

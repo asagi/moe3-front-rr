@@ -79,6 +79,7 @@ export const ChatComposer = ({
         send();
       }}
       aria-label="発言する"
+      aria-busy={submitting}
     >
       {notice && <div className={styles.composerNotice}>{notice}</div>}
       {(error || tooLong) && (
@@ -108,7 +109,8 @@ export const ChatComposer = ({
           }}
           // 書きかけがあるときは、コピーできるよう読み取り専用にとどめる
           disabled={disabled && !hasDraft}
-          readOnly={disabled}
+          // 送信中は、送った文章が反映されて空になるまで、グレーにして書き足せなくする
+          readOnly={disabled || submitting}
           placeholder={disabledReason ?? "発言を入力"}
         />
         <button
@@ -116,9 +118,9 @@ export const ChatComposer = ({
           className={styles.sendButton}
           disabled={!canSend}
           aria-label="送信"
-          title="送信（Ctrl + Enter）"
+          title={submitting ? "送信中" : "送信（Ctrl + Enter）"}
         >
-          <SendIcon />
+          {submitting ? <span className={styles.sendSpinner} /> : <SendIcon />}
         </button>
       </div>
     </form>

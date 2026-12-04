@@ -511,6 +511,28 @@
   color: var(--color-gray-300);
 }
 
+/* 送信中（反映されるまで）に送信ボタンの代わりに回す */
+.composer[aria-busy="true"] .sendButton {
+  cursor: progress;
+}
+
+.sendSpinner {
+  display: block;
+  margin: 2px;
+  border: 3px solid var(--color-gray-200);
+  border-top-color: var(--color-brand);
+  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+  animation: send-spin 0.8s linear infinite;
+}
+
+@keyframes send-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 /* ---- グループチャンネルを作る ---- */
 
 .newChannelButton {
