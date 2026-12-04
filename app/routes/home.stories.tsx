@@ -40,7 +40,7 @@ export const LoggedOut: Story = {
     // 引用文は、地図に重ねたタイトルの箱の中に出す
     await expect(canvas.getByText("あなたは、誰を信じる？")).toBeInTheDocument();
     await expect(canvas.getByRole("heading", { name: "Diplomacy MOE へようこそ" })).toBeInTheDocument();
-    await expect(canvas.getByText(/卓への参加には Discord アカウント/)).toBeInTheDocument();
+    await expect(canvas.getByText(/参加するためには Discord アカウントでのログインが必要/)).toBeInTheDocument();
     await expect(canvas.getByRole("link", { name: /稼働中の卓を見る/ })).toHaveAttribute("href", "/games");
     await expect(canvas.getByRole("link", { name: /終了した卓を見る/ })).toHaveAttribute("href", "/games/closed");
   },

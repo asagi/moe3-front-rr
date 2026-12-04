@@ -54,9 +54,15 @@ export const Cancel: Story = {
 
 /** Esc でもキャンセルになる */
 export const CancelByEscape: Story = {
-  play: async ({ args }) => {
-    await userEvent.keyboard("{Escape}");
+  play: async ({ args, canvasElement }) => {
+    // userEvent.keyboard の Esc は作り物のキー入力なので、ブラウザはダイアログの cancel を出さない。
+    // Esc を押したときにブラウザが出すのと同じ cancel を直接送る
+    const dialog = within(canvasElement.ownerDocument.body).getByRole("dialog");
+    const event = new Event("cancel", { cancelable: true });
+    dialog.dispatchEvent(event);
     await expect(args.onCancel).toHaveBeenCalledOnce();
+    // 閉じるかは親が message を null にして決める（ブラウザに勝手に閉じさせない）
+    await expect(event.defaultPrevented).toBe(true);
   },
 };
 
