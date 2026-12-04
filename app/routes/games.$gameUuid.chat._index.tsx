@@ -24,6 +24,7 @@ import {
   boardPanelOf,
   assignedPowersOf,
   chatPath,
+  filterCategoriesFor,
   filterLog,
   groupChannelId,
   parseHidden,
@@ -385,11 +386,16 @@ const ChatLogViewer = ({
     () => parseHiddenPowers(hiddenPowersParam),
     [hiddenPowersParam],
   );
-  const categories: LogCategory[] = data.openOnly
-    ? ["system", "open"]
-    : personalVisible
-      ? ["system", "open", "private", "personal"]
-      : ["system", "open", "private"];
+  // 参加者（終わったシーズン・終了した卓）なら、密談を「自分の密談」と「他国間の密談」に分ける
+  const selfPower = data.self?.power ?? null;
+  const categories: LogCategory[] = filterCategoriesFor(
+    data.openOnly
+      ? ["system", "open"]
+      : personalVisible
+        ? ["system", "open", "private", "personal"]
+        : ["system", "open", "private"],
+    selfPower,
+  );
 
   const updateParam = (key: string, value: string | null) =>
     setSearchParams(
@@ -402,7 +408,12 @@ const ChatLogViewer = ({
       { replace: true, preventScrollReset: true },
     );
 
-  const visible = filterLog(messages, { pov, hidden, hiddenPowers });
+  const visible = filterLog(messages, {
+    pov,
+    self: selfPower,
+    hidden,
+    hiddenPowers,
+  });
   const narrowed =
     pov != null ||
     categories.some((c) => hidden.has(c)) ||

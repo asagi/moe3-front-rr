@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import {
   type LogCategory,
   LOG_CATEGORIES,
+  logCategoryLabel,
   SENDER_FILTER_KEYS,
   type SenderFilterKey,
 } from "~/lib/chat";
@@ -167,7 +168,7 @@ export const ChatLogToolbar = ({
                     onHiddenChange(next);
                   }}
                 />
-                {c.label}
+                {logCategoryLabel(c.value, categories)}
               </label>
             ),
           )}

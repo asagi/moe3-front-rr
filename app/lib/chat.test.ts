@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { type ChatMessage, boardPanelOf, firstUnreadOf } from "~/lib/chat";
+import {
+  type ChatMessage,
+  boardPanelOf,
+  filterCategoriesFor,
+  filterLog,
+  firstUnreadOf,
+} from "~/lib/chat";
 
 const msg = (id: string, o: Partial<ChatMessage> = {}): ChatMessage => ({
   message_uuid: id,
@@ -78,5 +84,76 @@ describe("boardPanelOf", () => {
       current: "1901s",
       cacheable: false,
     });
+  });
+});
+
+describe("filterLog（他国間の密談）", () => {
+  const messages = [
+    msg("01"),
+    msg("02", { kind: "confidential", sender: "g", recipients: ["f"] }),
+    msg("03", { kind: "confidential", sender: "e", recipients: ["g", "f"] }),
+    msg("04", { kind: "masked", sender: "a", recipients: ["r"] }),
+    // 終わったシーズンは他国間の密談も本文つきで届く
+    msg("05", { kind: "confidential", sender: "e", recipients: ["f"] }),
+  ];
+  const ids = (list: ChatMessage[]) => list.map((m) => m.message_uuid);
+
+  it("自国が関わらない密談だけを隠す", () => {
+    expect(
+      ids(
+        filterLog(messages, {
+          pov: null,
+          self: "g",
+          hidden: new Set(["othersPrivate"]),
+        }),
+      ),
+    ).toEqual(["01", "02", "03"]);
+  });
+
+  it("自分の密談だけを隠す", () => {
+    expect(
+      ids(
+        filterLog(messages, {
+          pov: null,
+          self: "g",
+          hidden: new Set(["private"]),
+        }),
+      ),
+    ).toEqual(["01", "04", "05"]);
+  });
+
+  it("自国がなければ他国間の密談で分けない", () => {
+    expect(
+      ids(
+        filterLog(messages, {
+          pov: null,
+          self: null,
+          hidden: new Set(["othersPrivate"]),
+        }),
+      ),
+    ).toEqual(["01", "02", "03", "04", "05"]);
+  });
+});
+
+describe("filterCategoriesFor", () => {
+  it("自国があれば密談の次に他国間の密談を足す", () => {
+    expect(filterCategoriesFor(["system", "open", "private"], "g")).toEqual([
+      "system",
+      "open",
+      "private",
+      "othersPrivate",
+    ]);
+  });
+
+  it("自国がないか密談がなければそのまま", () => {
+    expect(filterCategoriesFor(["system", "open", "private"], null)).toEqual([
+      "system",
+      "open",
+      "private",
+    ]);
+    expect(filterCategoriesFor(["system", "open"], "g")).toEqual([
+      "system",
+      "open",
+    ]);
   });
 });

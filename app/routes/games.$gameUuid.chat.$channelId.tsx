@@ -39,6 +39,7 @@ import {
   channelMessages,
   channelName,
   chatPath,
+  filterCategoriesFor,
   filterLog,
   isMine,
   isShownInChannel,
@@ -380,10 +381,15 @@ export default function GameChatChannel({ loaderData }: Route.ComponentProps) {
     [hiddenPowersParam],
   );
   const visible = filterEnabled
-    ? filterLog(messages, { pov: null, hidden, hiddenPowers })
+    ? filterLog(messages, { pov: null, self: self.power, hidden, hiddenPowers })
     : messages;
+  // 担当国があれば、密談を「自分の密談」と「他国間の密談」に分ける
+  const filterCategories = filterCategoriesFor(
+    OPEN_FILTER_CATEGORIES,
+    self.power,
+  );
   const filtering =
-    OPEN_FILTER_CATEGORIES.some((c) => hidden.has(c)) || hiddenPowers.size > 0;
+    filterCategories.some((c) => hidden.has(c)) || hiddenPowers.size > 0;
   const updateParam = (key: string, value: string | null) =>
     setSearchParams(
       (prev) => {
@@ -646,7 +652,7 @@ export default function GameChatChannel({ loaderData }: Route.ComponentProps) {
               <ChatLogToolbar
                 variant="inline"
                 hidden={hidden}
-                categories={OPEN_FILTER_CATEGORIES}
+                categories={filterCategories}
                 onHiddenChange={updateHidden}
                 hiddenPowers={hiddenPowers}
                 onHiddenPowersChange={(h) =>

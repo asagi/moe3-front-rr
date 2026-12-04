@@ -52,6 +52,22 @@ export const Narrowed: Story = {
   args: { pov: "g", hidden: new Set(["system"]) },
 };
 
+/** 参加者（密談を「自分の密談」と「他国間の密談」に分け、他国間の密談を外す） */
+export const HideOthersPrivate: Story = {
+  args: {
+    categories: ["system", "open", "private", "othersPrivate", "personal"],
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "フィルタ" }));
+    await expect(canvas.getByLabelText("自分の密談")).toBeChecked();
+    await userEvent.click(canvas.getByLabelText("他国間の密談"));
+    await expect(args.onHiddenChange).toHaveBeenCalledWith(
+      new Set(["othersPrivate"]),
+    );
+  },
+};
+
 /** 進行中の卓（独り言はフィルタに出さない） */
 export const InProgress: Story = {
   args: { categories: ["system", "open", "private"] },

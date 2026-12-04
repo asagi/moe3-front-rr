@@ -385,17 +385,43 @@ export const chatPath = (
  * ログビューアーのフィルタで出し分ける発言の種類。
  * - system: システムメッセージ
  * - open: オープンチャンネルの発言（管理人発言・Ghost 発言を含む）
- * - private: 密談（内容が伏せられたものを含む）
+ * - private: 密談（内容が伏せられたものを含む）。自国がある画面では、自国が関わる密談だけ
+ * - othersPrivate: 自国が関わらない密談（自国がある画面だけで分ける）
  * - personal: 独り言
  */
-export type LogCategory = "system" | "open" | "private" | "personal";
+export type LogCategory =
+  "system" | "open" | "private" | "othersPrivate" | "personal";
 
 export const LOG_CATEGORIES: { value: LogCategory; label: string }[] = [
   { value: "system", label: "システムメッセージ" },
   { value: "open", label: "オープンチャンネル" },
   { value: "private", label: "密談" },
+  { value: "othersPrivate", label: "他国間の密談" },
   { value: "personal", label: "独り言" },
 ];
+
+/** フィルタのメニューに出す名前。密談を自国の関与で分けるときは、private を「自分の密談」にする */
+export const logCategoryLabel = (
+  category: LogCategory,
+  categories: readonly LogCategory[],
+) =>
+  category === "private" && categories.includes("othersPrivate")
+    ? "自分の密談"
+    : (LOG_CATEGORIES.find((c) => c.value === category)?.label ?? category);
+
+/**
+ * フィルタに出す種類。自国があれば、密談を「自分の密談」と「他国間の密談」に分ける
+ * @param power 見ている人の担当国（第三者・管理人の視点・割り当て前は null）
+ */
+export const filterCategoriesFor = (
+  categories: readonly LogCategory[],
+  power: PowerCode | null | undefined,
+): LogCategory[] =>
+  power != null && categories.includes("private")
+    ? categories.flatMap((c): LogCategory[] =>
+        c === "private" ? ["private", "othersPrivate"] : [c],
+      )
+    : [...categories];
 
 /** 発言の種類。知らない kind は null（ログビューアーに出さない） */
 export const logCategoryOf = (m: ChatMessage): LogCategory | null => {
@@ -437,6 +463,8 @@ export const couldRead = (m: ChatMessage, power: PowerCode) => {
 export interface LogFilter {
   /** 視点にする国（null なら絞らない） */
   pov: PowerCode | null;
+  /** 見ている人の担当国。指定すると、自国が関わらない密談を othersPrivate として隠し分ける */
+  self?: PowerCode | null;
   /** 出さない種類 */
   hidden: ReadonlySet<LogCategory>;
   /** 出さない発言者（国はその国が発言者の発言を、"admin" は管理人発言を隠す。システムメッセージは常に出す） */
@@ -455,11 +483,16 @@ const ADMIN_FILTER_CHAR = "x";
 /** 視点とフィルタで発言を絞る */
 export const filterLog = (
   messages: ChatMessage[],
-  { pov, hidden, hiddenPowers }: LogFilter,
+  { pov, self, hidden, hiddenPowers }: LogFilter,
 ) =>
   messages.filter((m) => {
     const category = logCategoryOf(m);
-    if (category == null || hidden.has(category)) return false;
+    if (category == null) return false;
+    const filterCategory =
+      category === "private" && self != null && !couldRead(m, self)
+        ? "othersPrivate"
+        : category;
+    if (hidden.has(filterCategory)) return false;
     if (hiddenPowers) {
       if (m.sender_kind === "admin" && hiddenPowers.has("admin")) return false;
       if (
