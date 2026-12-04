@@ -1,9 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   data,
   redirect,
   useBlocker,
   useFetcher,
+  useLocation,
   useNavigate,
   useRevalidator,
 } from "react-router";
@@ -40,7 +47,10 @@ import { useMessageStream } from "~/lib/use-message-stream";
 import type { GameRouteHandle } from "./games.$gameUuid";
 import type { Route } from "./+types/games.$gameUuid.orders";
 
-export const handle: GameRouteHandle = { gameTitle: "命令", seasonal: "orders" };
+export const handle: GameRouteHandle = {
+  gameTitle: "命令",
+  seasonal: "orders",
+};
 
 export function meta({}: Route.MetaArgs) {
   return [{ title: "命令 | Diplomacy MOE" }];
@@ -222,6 +232,14 @@ export default function GameOrders({ loaderData }: Route.ComponentProps) {
   } = loaderData;
   const revalidator = useRevalidator();
   const fetcher = useFetcher<typeof action>();
+
+  // スクロール位置は覚えず、開いたとき・シーズンを移ったときはいつも先頭から出す。
+  // 再読み込みではブラウザ自身が位置を戻し、シーズン移動のリンクは preventScrollReset なので、
+  // root の ScrollRestoration だけでは先頭に戻らない
+  const location = useLocation();
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [location.key]);
 
   // 確定していない変更があるときは、ページを離れる前に確認する
   const [dirty, setDirty] = useState(false);
