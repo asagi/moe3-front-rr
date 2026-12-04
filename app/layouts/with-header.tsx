@@ -11,6 +11,7 @@ import type {
   ImpersonateUser,
 } from "~/components/admin-header/AdminHeader";
 import { Header, type HeaderUser } from "~/components/header/Header";
+import { NavigationProgress } from "~/components/navigation-progress/NavigationProgress";
 import { discordLoginPath } from "~/lib/auth";
 import { loadMe, meContext } from "~/lib/me.server";
 import { useStickyHeight } from "~/lib/use-sticky-height";
@@ -180,6 +181,8 @@ export default function WithHeaderLayout({ loaderData }: Route.ComponentProps) {
             );
           }}
         />
+        {/* ページの移動中は、サイトヘッダのすぐ下にバーを出す */}
+        <NavigationProgress />
       </div>
       <main className="flex flex-col items-center justify-center pt-0 pb-4">
         <Outlet />
