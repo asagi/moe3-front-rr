@@ -66,6 +66,7 @@ export const Retreat: Story = {
         { power: "g", kind: "a", location: "mun" },
         { power: "f", kind: "a", location: "mar" },
         { power: "g", kind: "a", location: "ruh" },
+        { power: "g", kind: "f", location: "kie", built: true },
       ],
     },
   },
@@ -88,7 +89,10 @@ export const AfterRetreat: Story = {
   },
 };
 
-/** 調整フェイズのあと。解体されたユニット（マルセイユのフランス陸軍）を半透明で描き、放射状の短い線で囲む（× は付けない） */
+/**
+ * 調整フェイズのあと。解体されたユニット（マルセイユのフランス陸軍）を半透明で描き、放射状の短い線で囲む（× は付けない）。
+ * 増設されたユニット（キールのドイツ海軍）は〇で囲む
+ */
 export const AfterAdjustment: Story = {
   args: {
     boardData: {
@@ -96,6 +100,7 @@ export const AfterAdjustment: Story = {
         { power: "g", kind: "a", location: "bur", dislodger: true },
         { power: "f", kind: "a", location: "mar", disbanded: true },
         { power: "g", kind: "a", location: "ruh" },
+        { power: "g", kind: "f", location: "kie", built: true },
       ],
     },
   },

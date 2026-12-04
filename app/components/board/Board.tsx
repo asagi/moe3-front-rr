@@ -185,6 +185,20 @@ const loadDisbandedMarks = (data: BoardState) =>
       </svg>
     ));
 
+// 調整フェイズで増設されたユニットの周りの〇（ユニットの下に敷く）
+const loadBuiltMarks = (data: BoardState) =>
+  data.units
+    .filter((unit) => unit.built)
+    .map((unit) => (
+      <svg
+        className={`${styles[`unit-on-${unit.location.split("_")[0]}`]} ${styles.built}`}
+        key={`built-${unit.location}`}
+        aria-hidden="true"
+      >
+        <use xlinkHref="#built" />
+      </svg>
+    ));
+
 // 選んでいる地域の印（〇）。その地域のユニットの表示位置に重ねる
 const loadSelection = (selectedCode?: string | null) => {
   if (!selectedCode) return null;
@@ -225,6 +239,7 @@ export default function Board({
   const DislodgedMarks = loadDislodgedMarks(data);
   const DislodgerMarks = loadDislodgerMarks(data);
   const DisbandedMarks = loadDisbandedMarks(data);
+  const BuiltMarks = loadBuiltMarks(data);
   const SupplyCenters = loadSupplyCenters(data);
   const Anchors = loadAnchors(data);
   const Selection = loadSelection(selectedCode);
@@ -262,6 +277,7 @@ export default function Board({
         <div className={styles.units}>
           {DislodgerMarks}
           {DisbandedMarks}
+          {BuiltMarks}
           {Units}
           {DislodgedMarks}
           {Anchors}

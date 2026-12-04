@@ -916,6 +916,16 @@
   pointer-events: none;
 }
 
+/* 調整フェイズで増設されたユニットの周りの〇（色・線の太さは解体の効果線と同じ） */
+.built {
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff);
+  transform: scale(2.1);
+  transform-origin: center;
+  stroke: #d97706;
+  stroke-width: 28px;
+  pointer-events: none;
+}
+
 /* 敵ユニットを撃退して移動してきたユニットの周りの星形の枠（国に関係なく同じ色） */
 .dislodger {
   filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff);

@@ -3,6 +3,7 @@ import type { BoardUnit } from "~/lib/board";
 import type { ResultOrder, SeasonResult } from "~/lib/orders";
 import {
   arrowOrdersOf,
+  builtLocations,
   disbandedInAdjustment,
   dislodgerLocations,
 } from "~/lib/result-map";
@@ -141,5 +142,35 @@ describe("disbandedInAdjustment", () => {
       { status: "closed", orders: [order({ power: "f", location: "mar", order_kind: "disband", status: "invalid" })] },
     );
     expect(disbandedInAdjustment(result)).toEqual([]);
+  });
+});
+
+describe("builtLocations", () => {
+  const units: BoardUnit[] = [
+    { power: "g", kind: "f", location: "kie" },
+    { power: "r", kind: "f", location: "stp_sc" },
+    { power: "f", kind: "a", location: "par" },
+  ];
+  const builds = [
+    order({ power: "g", location: "kie", unit_kind: "f", order_kind: "build", status: "valid" }),
+    order({ power: "r", location: "stp_sc", unit_kind: "f", order_kind: "build", status: "valid" }),
+  ];
+
+  it("調整フェイズが締め切られたら、増設されたユニットの位置を返す", () => {
+    const result = season({ status: "closed", orders: [] }, { status: "closed", orders: builds });
+    expect([...builtLocations(result, units)]).toEqual(["kie", "stp_sc"]);
+  });
+
+  it("調整フェイズ中は返さない", () => {
+    const result = season({ status: "closed", orders: [] }, { status: "open", orders: builds });
+    expect(builtLocations(result, units).size).toBe(0);
+  });
+
+  it("無効な増設は返さない", () => {
+    const result = season(
+      { status: "closed", orders: [] },
+      { status: "closed", orders: [order({ power: "f", location: "par", order_kind: "build", status: "invalid" })] },
+    );
+    expect(builtLocations(result, units).size).toBe(0);
   });
 });

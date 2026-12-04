@@ -23,6 +23,8 @@ export type Unit = {
   disbanded?: boolean;
   /** 行軍フェイズで敵ユニットを撃退して移動してきたユニットか（星形の枠を重ねる） */
   dislodger?: boolean;
+  /** 調整フェイズで増設されたユニットか（〇を重ねる） */
+  built?: boolean;
 };
 
 // boardDefaults.json の形

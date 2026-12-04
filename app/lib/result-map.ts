@@ -86,7 +86,32 @@ export const disbandedInAdjustment = (result: SeasonResult | null): BoardUnit[] 
 };
 
 /**
- * 地図に描くユニットに、結果の印（撃退したユニットの星形の枠・調整フェイズで解体されたユニット）を足す。
+ * 調整フェイズで増設されたユニットの位置（調整フェイズが締め切られてから。地図で〇を付ける）
+ * @param units 今の地図のユニット
+ */
+export const builtLocations = (
+  result: SeasonResult | null,
+  units: BoardUnit[],
+): Set<string> => {
+  const phase = result?.adjustment_phase;
+  if (!phase || !isClosed(phase)) return new Set();
+  const locations = new Set<string>();
+  for (const o of phase.orders) {
+    if (o.order_kind !== "build" || !isSuccessStatus(displayStatus(o))) continue;
+    const unit = units.find(
+      (u) =>
+        u.power === o.power &&
+        u.kind === o.unit_kind &&
+        baseCode(u.location) === baseCode(o.location),
+    );
+    if (unit) locations.add(unit.location);
+  }
+  return locations;
+};
+
+/**
+ * 地図に描くユニットに、結果の印（撃退したユニットの星形の枠・調整フェイズで増設されたユニットの〇・
+ * 調整フェイズで解体されたユニット）を足す。
  * 印は命令の矢印と同じく、地図の左下の「矢印」ボタンで消せる（marks が false なら足さない）
  */
 export const withResultMarks = <U extends BoardUnit>(
@@ -96,8 +121,13 @@ export const withResultMarks = <U extends BoardUnit>(
 ): (U | (BoardUnit & { disbanded: true }))[] => {
   if (!marks || !result) return units;
   const dislodgers = dislodgerLocations(result, units);
+  const built = builtLocations(result, units);
   return [
-    ...units.map((u) => (dislodgers.has(u.location) ? { ...u, dislodger: true } : u)),
+    ...units.map((u) => ({
+      ...u,
+      ...(dislodgers.has(u.location) && { dislodger: true }),
+      ...(built.has(u.location) && { built: true }),
+    })),
     ...disbandedInAdjustment(result).map((u) => ({ ...u, disbanded: true as const })),
   ];
 };
