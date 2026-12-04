@@ -21,12 +21,19 @@ interface PanelData {
  */
 const cache = new Map<string, Promise<PanelData | null>>();
 
-const load = (gameUuid: string, season: string, cacheable: boolean) => {
+const load = (
+  gameUuid: string,
+  season: string,
+  current: string | null,
+  cacheable: boolean,
+) => {
   const key = `${gameUuid}:${season}`;
-  const cached = cache.get(key);
+  const cached = cacheable ? cache.get(key) : undefined;
   if (cached) return cached;
+  const params = new URLSearchParams({ season });
+  if (current) params.set("current", current);
   const promise = fetch(
-    `/api/games/${encodeURIComponent(gameUuid)}/board-panel?${new URLSearchParams({ season })}`,
+    `/api/games/${encodeURIComponent(gameUuid)}/board-panel?${params}`,
   )
     .then((res) => (res.ok ? (res.json() as Promise<PanelData | null>) : null))
     .catch(() => null);
@@ -47,6 +54,11 @@ export interface ChatBoardPanelProps {
   season: string;
   /** 地図の上に出す見出し（「1901 年秋の結果」「初期配置」） */
   label: string;
+  /**
+   * 今のメインフェイズを見ているときの、そのシーズン。ユニットと占領情報は今の盤面で出す
+   * （卓主が盤面の編集で足したユニットを出すため）
+   */
+  current: string | null;
   /** 結果がもう変わらないシーズンか（覚えておいて読み直さない） */
   cacheable: boolean;
   /** 出しているか（出していないときも、すぐ出せるように先に読んでおく） */
@@ -63,6 +75,7 @@ export const ChatBoardPanel = ({
   gameUuid,
   season,
   label,
+  current,
   cacheable,
   open,
   onClose,
@@ -73,13 +86,13 @@ export const ChatBoardPanel = ({
   } | null>(null);
   useEffect(() => {
     let active = true;
-    void load(gameUuid, season, cacheable).then((value) => {
+    void load(gameUuid, season, current, cacheable).then((value) => {
       if (active) setData({ season, value });
     });
     return () => {
       active = false;
     };
-  }, [gameUuid, season, cacheable]);
+  }, [gameUuid, season, current, cacheable]);
 
   // 閉じる動きのあいだも中身を残す（巻き上げ終わってから外す）
   const [mounted, setMounted] = useState(open);

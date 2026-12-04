@@ -248,7 +248,9 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
     // 既読にするのは最新のシーズンを見ているときだけ
     latestSeason: game.seasons.at(-1) ?? null,
     // 見出しのバーの地図ボタンで出す地図（見ているシーズンの直前のシーズンの結果）
-    boardPanel: season ? boardPanelOf(game.seasons, season) : null,
+    boardPanel: season
+      ? boardPanelOf(game.seasons, season, game.phase_kind)
+      : null,
     listPath,
     season,
     seasonParam,
@@ -663,6 +665,7 @@ export default function GameChatChannel({ loaderData }: Route.ComponentProps) {
             gameUuid={gameUuid}
             season={loaderData.boardPanel.season}
             label={loaderData.boardPanel.label}
+            current={loaderData.boardPanel.current}
             cacheable={loaderData.boardPanel.cacheable}
             open={boardOpen}
             onClose={toggleBoard}

@@ -163,7 +163,9 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       // 開戦前夜と感想戦はオープンチャンネルだけなので、フィルタも全体向けの発言だけにする
       openOnly: isOffGameSeason(season),
       // 視点・フィルタのバーの地図ボタンで出す地図（見ているシーズンの直前のシーズンの結果）
-      boardPanel: season ? boardPanelOf(game.seasons, season) : null,
+      boardPanel: season
+        ? boardPanelOf(game.seasons, season, game.phase_kind)
+        : null,
       live,
       streamAfter: messages.at(-1)?.message_uuid ?? null,
       streamKey:
@@ -433,6 +435,7 @@ const ChatLogViewer = ({
             gameUuid={gameUuid}
             season={data.boardPanel.season}
             label={data.boardPanel.label}
+            current={data.boardPanel.current}
             cacheable={data.boardPanel.cacheable}
             open={boardOpen}
             onClose={toggleBoard}
