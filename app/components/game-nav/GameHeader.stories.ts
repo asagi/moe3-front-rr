@@ -157,9 +157,10 @@ export const SeasonNavLatest: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    // > は最新のシーズンの命令画面へは行かない（命令画面はタブバーから開く）
+    // > は最新のシーズンの命令画面へは行かない（命令画面はタブバーから開く）。
+    // 行き先がないので、読み上げは「外交・命令の切り替え」になる
     await expect(
-      canvas.getAllByRole("link", { name: "命令画面へ" })[1],
+      canvas.getByRole("link", { name: "外交・命令の切り替え" }),
     ).toHaveAttribute("aria-disabled", "true");
     await expect(
       canvas.getByRole("link", { name: "次のシーズンへ" }),
@@ -179,7 +180,7 @@ export const SeasonNavFirst: Story = {
   },
 };
 
-/** 1901 年春の外交画面（<< は開戦前夜で |< と同じなので押せない） */
+/** 1901 年春の外交画面（<< は |< と同じ開戦前夜でも押せる） */
 export const SeasonNavSecond: Story = {
   args: {
     numberLabel: "#001",
@@ -187,9 +188,13 @@ export const SeasonNavSecond: Story = {
     seasonNav: nav("chat", "1901s", `/games/${G}/chat/open`),
   },
   play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
     await expect(
-      within(canvasElement).getByRole("link", { name: "前のシーズンへ" }),
-    ).toHaveAttribute("aria-disabled", "true");
+      canvas.getByRole("link", { name: "前のシーズンへ" }),
+    ).toHaveAttribute("href", `/games/${G}/chat/open?season=ready`);
+    await expect(
+      canvas.getByRole("link", { name: "開戦前夜へ" }),
+    ).toHaveAttribute("href", `/games/${G}/chat/open?season=ready`);
   },
 };
 
