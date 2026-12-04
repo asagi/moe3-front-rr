@@ -1,5 +1,6 @@
 import {
   isRouteErrorResponse,
+  type Location,
   Links,
   Meta,
   Outlet,
@@ -26,12 +27,27 @@ export const links: Route.LinksFunction = () => [
   },
 ];
 
+/**
+ * スクロール位置を覚えておくときの鍵。
+ * 命令画面は戻る・再読み込みでも位置を戻さず、いつも先頭から出す。
+ * 毎回ちがう鍵にして、保存した位置が二度と見つからないようにしている
+ */
+function scrollRestorationKey(location: Location): string {
+  if (/^\/games\/[^/]+\/orders\/?$/.test(location.pathname)) {
+    return `no-restore-${Math.random().toString(36).slice(2)}`;
+  }
+  return location.key;
+}
+
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="ja_JP">
       <head>
         <meta charSet="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <meta
+          name="viewport"
+          content="width=device-width, initial-scale=1, viewport-fit=cover"
+        />
         <meta name="theme-color" content="#ffffff" />
         <meta name="apple-mobile-web-app-title" content="Diplomacy MOE" />
         <Meta />
@@ -39,7 +55,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </head>
       <body>
         {children}
-        <ScrollRestoration />
+        <ScrollRestoration getKey={scrollRestorationKey} />
         <Scripts />
       </body>
     </html>
