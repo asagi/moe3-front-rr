@@ -13,6 +13,8 @@ import styles from "./Chat.module.css";
 interface PanelData {
   board: BoardSnapshot;
   result: SeasonResult | null;
+  /** 今のメインフェイズで、盤面の編集で足されたユニットの位置（〇を付ける） */
+  added?: string[];
 }
 
 /**
@@ -160,6 +162,7 @@ export const ChatBoardPanel = ({
                 units={value.board.units}
                 territories={value.board.territories}
                 result={value.result}
+                addedLocations={value.added}
               />
             )}
           </div>

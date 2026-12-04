@@ -29,12 +29,25 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     ]);
     // 画面を開いたあとにフェイズが進んでいたら、今の盤面は使わない
     if (now && now.season === current && now.phase_kind === "main") {
+      // 直前のシーズンの盤面になかったユニット（盤面の編集で足したもの）。地図で増設と同じ〇を付ける
+      const added = now.units
+        .filter(
+          (u) =>
+            !board.units.some(
+              (p) =>
+                p.power === u.power &&
+                p.kind === u.kind &&
+                p.location === u.location,
+            ),
+        )
+        .map((u) => u.location);
       return data({
         board: { ...board, units: now.units, territories: now.territories },
         result,
+        added,
       });
     }
-    return data({ board, result });
+    return data({ board, result, added: [] });
   } catch (e) {
     if (e instanceof ApiError) return data(null, { status: e.status });
     throw e;
