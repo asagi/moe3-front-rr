@@ -93,6 +93,13 @@
   font-size: 14px;
 }
 
+/* メインフェイズの長さの下に添える、撤退・調整フェイズの長さ */
+.subLength {
+  display: block;
+  color: var(--color-gray-600);
+  font-size: 12px;
+}
+
 .tableRow:last-child {
   border-bottom: 0;
 }

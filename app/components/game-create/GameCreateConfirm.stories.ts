@@ -29,10 +29,14 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("2026 年 11 月 25 日（水）")).toBeInTheDocument();
+    // 開始日と開始時刻は「開始日時」の 1 行にまとめて出す
+    await expect(
+      canvas.getByText("2026 年 11 月 25 日（水） 12:00"),
+    ).toBeInTheDocument();
     await expect(canvas.getByText("フランス")).toBeInTheDocument();
-    await expect(canvas.getByText("12:00")).toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("button", { name: "この内容で作成する" }));
+    await userEvent.click(
+      canvas.getByRole("button", { name: "この内容で作成する" }),
+    );
     await expect(args.onCreate).toHaveBeenCalled();
   },
 };
@@ -56,7 +60,9 @@ export const Submitting: Story = {
   args: { submitting: true },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole("button", { name: "作成中…" })).toBeDisabled();
+    await expect(
+      canvas.getByRole("button", { name: "作成中…" }),
+    ).toBeDisabled();
     await expect(canvas.getByRole("button", { name: "戻る" })).toBeDisabled();
   },
 };
@@ -64,6 +70,7 @@ export const Submitting: Story = {
 /** 作成に失敗したとき */
 export const Failed: Story = {
   args: {
-    error: "作成に失敗しました（invalid_request）: keyword must contain only alphanumeric characters",
+    error:
+      "作成に失敗しました（invalid_request）: keyword must contain only alphanumeric characters",
   },
 };

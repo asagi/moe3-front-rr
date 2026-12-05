@@ -82,14 +82,21 @@
   cursor: not-allowed;
 }
 
-/* 開始時刻の「[時] 時 [分] 分」 */
+/* 開始日時の「[年/月/日] [時] 時」 */
 .timeRow {
   display: flex;
   align-items: center;
   gap: 8px;
+  max-width: 420px;
+}
+
+.dateControl {
+  flex: 1;
+  min-width: 0;
 }
 
 .timeControl {
+  flex-shrink: 0;
   width: auto;
   min-width: 5.5em;
 }
@@ -230,6 +237,13 @@
   border-bottom: 1px solid var(--color-gray-200);
   padding: 10px 12px;
   font-size: 14px;
+}
+
+/* メインフェイズの長さの下に添える、撤退・調整フェイズの長さ */
+.subLength {
+  display: block;
+  color: var(--color-gray-600);
+  font-size: 12px;
 }
 
 .summaryRow dt {

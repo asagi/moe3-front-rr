@@ -3,6 +3,7 @@ import {
   FACE_TYPE_LABELS,
   type GameRegulation,
   MAIN_PHASE_LENGTH_LABELS,
+  formatSubPhaseLengths,
   PROGRESS_MODE_LABELS,
   formatDateTimeJa,
 } from "~/lib/game";
@@ -33,6 +34,9 @@ export const GameRegulationTable = ({
       </Row>
       <Row label="メインフェイズの長さ">
         {MAIN_PHASE_LENGTH_LABELS[regulation.duration_type]}
+        <span className={styles.subLength}>
+          {formatSubPhaseLengths(regulation.duration_type)}
+        </span>
       </Row>
       <Row label="開始日時">{startAt ? formatDateTimeJa(startAt) : "—"}</Row>
       <Row label="鍵">{isPrivate ? "あり" : "なし"}</Row>

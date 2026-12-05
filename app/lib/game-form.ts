@@ -1,4 +1,5 @@
 import {
+  formatDateTimeJa,
   type GameRegulation,
   POWERS,
   type PowerCode,
@@ -46,7 +47,8 @@ export const readGameForm = (formData: FormData): GameFormValues => {
     faceType: str(formData, "faceType") === "flags" ? "flags" : "girls",
     progressMode:
       str(formData, "progressMode") === "consensus" ? "consensus" : "scheduled",
-    durationType: str(formData, "durationType") === "short" ? "short" : "normal",
+    durationType:
+      str(formData, "durationType") === "short" ? "short" : "normal",
     startDate: str(formData, "startDate"),
     firstPeriodHour: str(formData, "firstPeriodHour"),
     locked: formData.get("locked") != null && str(formData, "locked") !== "",
@@ -111,9 +113,9 @@ export const validateGameForm = (
   return errors;
 };
 
-/** 開始時刻の表示（例: "9:00"。開始時刻は毎時 0 分のみ） */
-export const formatStartTime = (values: GameFormValues) =>
-  `${values.firstPeriodHour}:00`;
+/** 開始日時の表示（例: "2026 年 11 月 25 日（水） 9:00"。開始時刻は毎時 0 分のみ） */
+export const formatStartAt = (values: GameFormValues) =>
+  formatDateTimeJa(`${values.startDate} ${values.firstPeriodHour}:00`);
 
 /** 今日の日付（JST、"YYYY-MM-DD"） */
 export const todayInJst = (now = new Date()) =>

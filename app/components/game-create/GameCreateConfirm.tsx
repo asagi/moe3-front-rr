@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
 import {
   MAIN_PHASE_LENGTH_LABELS,
+  formatSubPhaseLengths,
   FACE_TYPE_LABELS,
   POWER_LABELS,
   PROGRESS_MODE_LABELS,
-  formatDateJa,
 } from "~/lib/game";
-import { type GameFormValues, formatStartTime } from "~/lib/game-form";
+import { type GameFormValues, formatStartAt } from "~/lib/game-form";
 import { PowerImage } from "~/components/power-image/PowerImage";
 import styles from "./GameCreate.module.css";
 
@@ -55,9 +55,11 @@ export const GameCreateConfirm = ({
         </Row>
         <Row label="メインフェイズの長さ">
           {MAIN_PHASE_LENGTH_LABELS[values.durationType]}
+          <span className={styles.subLength}>
+            {formatSubPhaseLengths(values.durationType)}
+          </span>
         </Row>
-        <Row label="開始日">{formatDateJa(values.startDate)}</Row>
-        <Row label="開始時刻">{formatStartTime(values)}</Row>
+        <Row label="開始日時">{formatStartAt(values)}</Row>
         <Row label="鍵">
           {values.locked ? `あり（キーワード: ${values.keyword}）` : "なし"}
         </Row>

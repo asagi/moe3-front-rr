@@ -5,6 +5,7 @@ import {
   FACE_TYPE_LABELS,
   type GameRegulation,
   PROGRESS_MODE_LABELS,
+  SUB_PHASE_LENGTH_LABELS,
 } from "~/lib/game";
 import {
   type GameFormErrors,
@@ -95,7 +96,11 @@ export const GameCreateForm = ({
           />
         </Field>
 
-        <Field title="メインフェイズの長さ" titleId={`${id}-duration`}>
+        <Field
+          title="メインフェイズの長さ"
+          titleId={`${id}-duration`}
+          note={`撤退・調整フェイズはそれぞれ ${SUB_PHASE_LENGTH_LABELS[values.durationType]}です。`}
+        >
           <Segmented
             labelledBy={`${id}-duration`}
             name="durationType"
@@ -106,32 +111,22 @@ export const GameCreateForm = ({
           />
         </Field>
 
-        <Field
-          title="開始日"
-          titleId={`${id}-date`}
-          error={errors.startDate}
-          errorId={`${id}-date-error`}
-        >
-          <input
-            type="date"
-            name="startDate"
-            className={styles.control}
-            aria-labelledby={`${id}-date`}
-            aria-invalid={!!errors.startDate}
-            aria-describedby={errors.startDate ? `${id}-date-error` : undefined}
-            min={today}
-            value={values.startDate}
-            onChange={(e) => update("startDate", e.target.value)}
-          />
-        </Field>
-
-        <Field
-          title="開始時刻"
-          titleId={`${id}-hour`}
-          error={errors.firstPeriodHour}
-          errorId={`${id}-hour-error`}
-        >
+        {/* 開始日と開始時刻（時）は 1 行に並べる */}
+        <Field title="開始日時" titleId={`${id}-start`}>
           <div className={styles.timeRow}>
+            <input
+              type="date"
+              name="startDate"
+              className={`${styles.control} ${styles.dateControl}`}
+              aria-label="開始日"
+              aria-invalid={!!errors.startDate}
+              aria-describedby={
+                errors.startDate ? `${id}-date-error` : undefined
+              }
+              min={today}
+              value={values.startDate}
+              onChange={(e) => update("startDate", e.target.value)}
+            />
             <select
               name="firstPeriodHour"
               className={`${styles.control} ${styles.timeControl}`}
@@ -151,6 +146,16 @@ export const GameCreateForm = ({
             </select>
             <span aria-hidden="true">時</span>
           </div>
+          {errors.startDate && (
+            <p id={`${id}-date-error`} className={styles.error}>
+              {errors.startDate}
+            </p>
+          )}
+          {errors.firstPeriodHour && (
+            <p id={`${id}-hour-error`} className={styles.error}>
+              {errors.firstPeriodHour}
+            </p>
+          )}
         </Field>
 
         <Field

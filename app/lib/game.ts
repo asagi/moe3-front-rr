@@ -78,6 +78,20 @@ export const MAIN_PHASE_LENGTH_LABELS: Record<
   normal: "24 時間",
 };
 
+/** 期間タイプごとの撤退・調整フェイズの長さ（募集画面の補足） */
+export const SUB_PHASE_LENGTH_LABELS: Record<
+  GameRegulation["duration_type"],
+  string
+> = {
+  short: "10 分",
+  normal: "15 分",
+};
+
+/** メインフェイズの長さの下に添える、撤退・調整フェイズの長さ（例: "撤退・調整は 15 分ずつ"） */
+export const formatSubPhaseLengths = (
+  durationType: GameRegulation["duration_type"],
+) => `撤退・調整は ${SUB_PHASE_LENGTH_LABELS[durationType]}ずつ`;
+
 /** 卓の表示名（採番前は「番号未定」） */
 export const gameTitle = (game: Pick<GameSummary, "game_number">) =>
   game.game_number == null ? "番号未定" : `第 ${game.game_number} 卓`;
@@ -170,8 +184,9 @@ export const gameNumberLabel = (game: Pick<GameDetail, "game_number">) =>
     : `#${String(game.game_number).padStart(3, "0")}`;
 
 /** ユーザーの表示名（Discord の表示名、なければユーザー名） */
-export const displayName = (user: Pick<GamePlayerUser, "username" | "global_name">) =>
-  user.global_name ?? user.username;
+export const displayName = (
+  user: Pick<GamePlayerUser, "username" | "global_name">,
+) => user.global_name ?? user.username;
 
 const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
 
@@ -226,7 +241,8 @@ export const ownerPhaseOf = (
     game.phase_kind === "ready"
   )
     return "ready";
-  if (game.status === "in_progress" && game.phase_kind === "main") return "main";
+  if (game.status === "in_progress" && game.phase_kind === "main")
+    return "main";
   if (game.phase_kind === "debrief") return "debrief";
   return null;
 };
@@ -245,7 +261,11 @@ export type PhaseKind = GameDetail["phase_kind"];
 
 /** チャットに書き込めないフェイズ（撤退・調整）の名前。書き込めるフェイズなら null */
 export const chatClosedPhaseLabel = (phaseKind: PhaseKind) =>
-  phaseKind === "retreat" ? "撤退フェイズ" : phaseKind === "adjustment" ? "調整フェイズ" : null;
+  phaseKind === "retreat"
+    ? "撤退フェイズ"
+    : phaseKind === "adjustment"
+      ? "調整フェイズ"
+      : null;
 
 /**
  * チャットに書き込めるシーズンか（まだ発言が増えるシーズンで、撤退・調整フェイズでない）。
@@ -254,7 +274,8 @@ export const chatClosedPhaseLabel = (phaseKind: PhaseKind) =>
 export const isWritableSeason = (
   game: Pick<GameDetail, "status" | "seasons" | "phase_kind">,
   season: string | null,
-) => isLiveSeason(game, season) && chatClosedPhaseLabel(game.phase_kind) == null;
+) =>
+  isLiveSeason(game, season) && chatClosedPhaseLabel(game.phase_kind) == null;
 
 /** 国ごとの密談がないシーズン（開戦前夜・感想戦）か */
 export const isOffGameSeason = (season: string | null) =>
@@ -286,7 +307,9 @@ export const gameEntryPath = (
     case "closed":
       return `${base}/chat?season=ready`;
     case "aborted":
-      return game.seasons.some((season) => season !== "ready") ? `${base}/chat` : base;
+      return game.seasons.some((season) => season !== "ready")
+        ? `${base}/chat`
+        : base;
     default:
       return base;
   }
