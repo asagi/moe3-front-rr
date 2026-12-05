@@ -86,3 +86,12 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* 卓内のページの「確定ログ」へのリンク */
+.link {
+  flex-shrink: 0;
+  white-space: nowrap;
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

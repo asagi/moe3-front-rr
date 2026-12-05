@@ -2,6 +2,7 @@ import { requireEnv } from "~/lib/env.server";
 import type { BoardSnapshot, UnitKind } from "~/lib/board";
 import type { ChatMessage } from "~/lib/chat";
 import type { GameDetail, GameSummary } from "~/lib/game";
+import type { OrderSubmissionsResponse } from "~/lib/order-log";
 import type { OrdersResponse, PutOrdersBody, SeasonResult } from "~/lib/orders";
 import type { ReadState } from "~/lib/read-state";
 
@@ -426,7 +427,24 @@ export const putOrders = (
     body: JSON.stringify(body),
   });
 
-/** PUT /games/{uuid}/progress-consensus: 即時進行への合意を表明・撤回する（合意進行の卓だけ） */
+/**
+ * GET /games/{uuid}/order-submissions: 命令の確定の履歴（新しい順。トークンの本人が管理者のときだけ）。
+ * 視点変更中でも本人として呼ぶので、auth にはアクセストークンだけを渡す
+ * @param season そのシーズンの履歴だけ取る（省略時は全シーズン）
+ */
+export const getOrderSubmissions = (
+  gameUuid: string,
+  accessToken: string,
+  season: string | null,
+) => {
+  const query = season ? `?${new URLSearchParams({ season })}` : "";
+  return request<OrderSubmissionsResponse>(
+    `/games/${encodeURIComponent(gameUuid)}/order-submissions${query}`,
+    { headers: authHeaders({ accessToken }) },
+  );
+};
+
+/** PUT /games/{uuid}/progress-consensus:即時進行への合意を表明・撤回する（合意進行の卓だけ） */
 export const putProgressConsensus = (
   gameUuid: string,
   agreed: boolean,

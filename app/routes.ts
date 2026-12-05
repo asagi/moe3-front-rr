@@ -22,6 +22,8 @@ export default [
       route("chat/:channelId", "routes/games.$gameUuid.chat.$channelId.tsx"),
       route("orders", "routes/games.$gameUuid.orders.tsx"),
       route("maintenance", "routes/games.$gameUuid.maintenance.tsx"),
+      // 命令の確定の履歴（管理者モードの管理者だけ）
+      route("order-log", "routes/games.$gameUuid.order-log.tsx"),
     ]),
   ]),
   route("auth/discord", "routes/auth.discord.ts"),

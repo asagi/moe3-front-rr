@@ -124,6 +124,7 @@ const adminViewpointsOf = (
   if (state.kind !== "ok" || !state.adminMode) return null;
   return {
     faceType: game.regulation.face_type,
+    orderLogPath: `/games/${game.game_uuid}/order-log`,
     powers: POWERS.flatMap(({ code }) => {
       const player = game.players.find((p) => p.power === code);
       return player

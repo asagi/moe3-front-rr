@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { Link } from "react-router";
 import { PowerImage } from "~/components/power-image/PowerImage";
 import { UserAvatar } from "~/components/user-avatar/UserAvatar";
 import { type GameRegulation, POWER_LABELS, type PowerCode } from "~/lib/game";
@@ -9,6 +10,8 @@ export interface AdminViewpoints {
   faceType: GameRegulation["face_type"];
   /** 担当国が決まっている参加者（国の並び順）。国の割り当て前は空 */
   powers: { power: PowerCode; username: string; eliminated: boolean }[];
+  /** 卓の確定ログのページ。あれば「確定ログ」のリンクを出す */
+  orderLogPath?: string | null;
 }
 
 /** 視点変更先のユーザー（アイコン表示用） */
@@ -102,6 +105,11 @@ export const AdminHeader = ({
     return (
       <div className={styles.root} role="region" aria-label="管理者メニュー">
         <span className={styles.label}>管理者モード</span>
+        {viewpoints.orderLogPath && (
+          <Link to={viewpoints.orderLogPath} className={styles.link}>
+            確定ログ
+          </Link>
+        )}
         <div className={styles.impersonate}>
           {impersonateError && (
             <span className={styles.status} role="alert">

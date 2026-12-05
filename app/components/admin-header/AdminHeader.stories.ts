@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { createElement, useState } from "react";
+import { MemoryRouter } from "react-router";
 
 import { expect, fn, userEvent, within } from "storybook/test";
 
@@ -12,6 +13,10 @@ const meta = {
   parameters: {
     layout: "fullscreen",
   },
+  // 卓内のページの「確定ログ」のリンクに使う
+  decorators: [
+    (Story) => createElement(MemoryRouter, null, createElement(Story)),
+  ],
   args: {
     onImpersonate: fn(),
     onClearImpersonate: fn(),
@@ -117,6 +122,7 @@ export const ImpersonateError: Story = {
 /** 卓内のページで選べる国（国の割り当て後。トルコは滅亡） */
 const viewpoints = {
   faceType: "girls" as const,
+  orderLogPath: "/games/00000000-0000-0000-0000-000000000001/order-log",
   powers: [
     { power: "a" as const, username: "dummy_alice", eliminated: false },
     { power: "e" as const, username: "dummy_bob", eliminated: false },
@@ -135,6 +141,10 @@ export const InGame: Story = {
     const canvas = within(canvasElement);
     const select = canvas.getByLabelText("視点");
     await expect(select).toHaveValue("admin");
+    await expect(canvas.getByRole("link", { name: "確定ログ" })).toHaveAttribute(
+      "href",
+      "/games/00000000-0000-0000-0000-000000000001/order-log",
+    );
     await expect(
       canvas.getByRole("option", { name: "トルコ（滅亡）" }),
     ).toBeInTheDocument();
