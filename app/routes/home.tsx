@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import type { Route } from "./+types/home";
 import { BoardWithInfo } from "~/components/board/BoardWithInfo";
 import { Greeting } from "~/components/greeting/Greeting";
+import { JoinGuide, LocalRules } from "~/components/guide/Guide";
 import { TitleOverlay } from "~/components/title-overlay/TitleOverlay";
 import { SITE_DESCRIPTION, SITE_NAME, shareCardMeta } from "~/lib/site";
 
@@ -54,6 +55,9 @@ export default function Home() {
       </div>
       {/* 歓迎メッセージ（ログインの説明と連絡先を含む） */}
       <Greeting />
+      {/* 参加方法とローカルルール（ディプロマシーのルール自体は知っている人向け） */}
+      <JoinGuide />
+      <LocalRules />
     </>
   );
 }
