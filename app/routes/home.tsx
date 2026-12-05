@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Link } from "react-router";
 import type { Route } from "./+types/home";
 import { BoardWithInfo } from "~/components/board/BoardWithInfo";
-import { Contact } from "~/components/contact/Contact";
 import { Greeting } from "~/components/greeting/Greeting";
 import { TitleOverlay } from "~/components/title-overlay/TitleOverlay";
 import { SITE_DESCRIPTION, SITE_NAME, shareCardMeta } from "~/lib/site";
@@ -53,12 +52,8 @@ export default function Home() {
           <span aria-hidden="true">→</span>
         </Link>
       </div>
-      {/* 歓迎メッセージ（ログインの説明を含む） */}
+      {/* 歓迎メッセージ（ログインの説明と連絡先を含む） */}
       <Greeting />
-      {/* 連絡先とのあいだは広めに空ける */}
-      <div className="w-full pt-6">
-        <Contact />
-      </div>
     </>
   );
 }

@@ -20,10 +20,10 @@ const CONTACTS = [
   },
 ];
 
-/** トップページの連絡先（X アカウントと Discord サーバー） */
+/** トップページの連絡先（X アカウントと Discord サーバー）。Greeting の枠の中に置く */
 export const Contact = () => (
-  <section aria-labelledby="contact-title" className="w-full px-4 pb-8">
-    <div className="mx-auto max-w-160 text-center">
+  <section aria-labelledby="contact-title">
+    <div className="text-center">
       <h2 id="contact-title" className="text-sm font-bold text-gray-700">
         連絡先
       </h2>
