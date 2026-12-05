@@ -1,18 +1,32 @@
 import { type RouterContextProvider, createContext, data } from "react-router";
 import { ApiError, type ApiAuth, getGame, listGames } from "~/lib/api.server";
-import type { GameDetail } from "~/lib/game";
+import type { GameDetail, GameStatus, GameSummary } from "~/lib/game";
 import { meContext } from "~/lib/me.server";
 
 /**
- * 自分が卓主のアクティブな卓（Aborted・Closed 以外）があるか。
- * あるうちは新しい卓を立てられない（API 側では制限していないので画面側で止める）
+ * 卓主か参加者として入っている卓のうち、まだ進行中のもの（感想戦・クローズ済み・中止以外）があるか。
+ * あるうちは、他の卓への参加（already_in_another_game）も、新しい卓の作成も、サーバーが断る。
+ * 判定はサーバーの exists_active_game_for_user と同じ条件にそろえ、画面ではボタンを出さないなどで先に止める
  */
-export const hasActiveOwnedGame = async (user: string, auth: ApiAuth) => {
+export const isInPlayingGame = (games: Pick<GameSummary, "status">[]) =>
+  games.some((g) => !GAME_STATUSES_AFTER_PLAY.has(g.status));
+
+/** 参加中の卓の確認で「もう終わった」とみなす状態（感想戦・クローズ済み・中止） */
+const GAME_STATUSES_AFTER_PLAY = new Set<GameStatus>([
+  "finished",
+  "solo",
+  "draw",
+  "closed",
+  "aborted",
+]);
+
+/** 進行中の卓（isInPlayingGame）に入っているか、API で確かめる */
+export const hasPlayingGame = async (user: string, auth: ApiAuth) => {
   const { games } = await listGames(
     { user, status: "active", per_page: 100 },
     auth,
   );
-  return games.some((g) => g.is_owner);
+  return isInPlayingGame(games);
 };
 
 /**

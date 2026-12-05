@@ -3,6 +3,7 @@ import { Link, redirect } from "react-router";
 import { GameList } from "~/components/game-list/GameList";
 import { type UserMe, listGames } from "~/lib/api.server";
 import type { GameSummary } from "~/lib/game";
+import { isInPlayingGame } from "~/lib/game.server";
 import { meContext } from "~/lib/me.server";
 import type { Route } from "./+types/mypage";
 
@@ -47,7 +48,7 @@ export async function loader({ context }: Route.LoaderArgs) {
   // 視点変更中は me も auth も成り代わり先になっている
   const user = me.discord_user_id;
   const [active, allActive, closed, aborted] = await Promise.all([
-    // 卓主の卓の有無を見るので、表示件数より多めに取る
+    // 進行中の卓の有無を見るので、表示件数より多めに取る
     settle(listGames({ user, status: "active", per_page: 100 }, auth)),
     // status で「募集中」を直接指定できないので、active から preparing を抜き出す。
     // auth を付けると is_owner が入る
@@ -69,9 +70,9 @@ export async function loader({ context }: Route.LoaderArgs) {
             g.status === "preparing" && !g.is_owner && !joined.has(g.game_uuid),
         )
         .slice(0, LIMIT) ?? null,
-    // 自分が卓主のアクティブな卓があるうちは新しく立てられない。
+    // 進行中の卓（感想戦の前）に入っているうちは、卓主でも参加者でも新しく立てられない。
     // 参加中の卓を取れなかったときは判定できないので出さない
-    canCreate: active != null && !active.games.some((g) => g.is_owner),
+    canCreate: active != null && !isInPlayingGame(active.games),
     past:
       closed && aborted
         ? [...closed.games, ...aborted.games].sort(byNumberDesc).slice(0, LIMIT)

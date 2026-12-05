@@ -17,7 +17,7 @@ import {
   todayInJst,
   validateGameForm,
 } from "~/lib/game-form";
-import { hasActiveOwnedGame } from "~/lib/game.server";
+import { hasPlayingGame } from "~/lib/game.server";
 import { meContext } from "~/lib/me.server";
 import type { Route } from "./+types/games.new";
 
@@ -25,7 +25,7 @@ export function meta({}: Route.MetaArgs) {
   return [{ title: "新規卓作成 | Diplomacy MOE" }];
 }
 
-/** 未ログインならトップへ、卓主の卓が進行中ならマイページへ戻す */
+/** 未ログインならトップへ、進行中の卓に入っていればマイページへ戻す */
 export async function loader({ context }: Route.LoaderArgs) {
   const state = context.get(meContext);
   if (state.kind === "loggedOut" || state.kind === "unauthorized") {
@@ -33,14 +33,14 @@ export async function loader({ context }: Route.LoaderArgs) {
   }
   if (state.kind === "ok") {
     // 確認できなかったときは画面を出す（作成時の action でもう一度確認する）
-    const owned = await hasActiveOwnedGame(
+    const playing = await hasPlayingGame(
       state.me.discord_user_id,
       state.auth,
     ).catch((e) => {
-      console.error("卓主の卓の確認に失敗しました", e);
+      console.error("参加中の卓の確認に失敗しました", e);
       return false;
     });
-    if (owned) throw redirect("/mypage");
+    if (playing) throw redirect("/mypage");
   }
   return { today: todayInJst() };
 }
@@ -60,7 +60,10 @@ export async function action({ request, context }: Route.ActionArgs) {
   const state = context.get(meContext);
   if (state.kind !== "ok") {
     return data(
-      { error: "ログイン情報を確認できませんでした。もう一度ログインしてください。" },
+      {
+        error:
+          "ログイン情報を確認できませんでした。もう一度ログインしてください。",
+      },
       { status: 401 },
     );
   }
@@ -73,14 +76,17 @@ export async function action({ request, context }: Route.ActionArgs) {
   }
 
   try {
-    // API 側では制限していないので、ここで 1 人 1 卓に絞る
-    if (await hasActiveOwnedGame(state.me.discord_user_id, state.auth)) {
+    // サーバーも同じ条件で 403 を返すが、分かりやすい文言を出すために先に確かめる
+    if (await hasPlayingGame(state.me.discord_user_id, state.auth)) {
       return data(
-        { error: "卓主として進行中の卓があるため、新しい卓は作成できません。" },
+        { error: "参加中の卓が終わるまで、新しい卓は作成できません。" },
         { status: 409 },
       );
     }
-    const { game_uuid } = await createGame(toCreateGameBody(values), state.auth);
+    const { game_uuid } = await createGame(
+      toCreateGameBody(values),
+      state.auth,
+    );
     return redirect(`/games/${game_uuid}`);
   } catch (e) {
     if (e instanceof ApiError) {
