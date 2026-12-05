@@ -25,7 +25,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const auth = state.kind === "ok" ? state.auth : null;
 
   try {
-    // 並び順は API に任せる（作成日時の新しい順）
+    // 並び順は API に任せる（番号のない募集中の卓が先に作成日時の新しい順、成立した卓は卓番号の降順）
     const res = await listGames(
       { status: "active", page, per_page: PER_PAGE },
       auth,
