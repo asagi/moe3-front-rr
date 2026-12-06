@@ -20,8 +20,10 @@
   font-size: 13px;
 }
 
-.choice:hover {
-  border-color: var(--color-gray-300);
+@media (hover: hover) {
+  .choice:hover {
+    border-color: var(--color-gray-300);
+  }
 }
 
 .choice img {
@@ -36,9 +38,11 @@
   filter: grayscale(1);
 }
 
-.choice:hover img {
-  opacity: 1;
-  filter: none;
+@media (hover: hover) {
+  .choice:hover img {
+    opacity: 1;
+    filter: none;
+  }
 }
 
 .choice[data-checked="true"] {

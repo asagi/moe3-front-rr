@@ -97,8 +97,10 @@
   text-underline-offset: 2px;
 }
 
-.source a:hover {
-  color: var(--color-brand);
+@media (hover: hover) {
+  .source a:hover {
+    color: var(--color-brand);
+  }
 }
 
 .title {
@@ -127,9 +129,11 @@
   color: var(--color-gray-400);
 }
 
-.close:hover {
-  background-color: var(--color-gray-100);
-  color: var(--color-gray-600);
+@media (hover: hover) {
+  .close:hover {
+    background-color: var(--color-gray-100);
+    color: var(--color-gray-600);
+  }
 }
 
 .close:focus-visible {

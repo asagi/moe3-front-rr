@@ -67,8 +67,10 @@
   color: var(--color-gray-700);
 }
 
-.toolButton:hover:not(:disabled) {
-  background-color: var(--color-gray-100);
+@media (hover: hover) {
+  .toolButton:hover:not(:disabled) {
+    background-color: var(--color-gray-100);
+  }
 }
 
 .toolButton:focus-visible {
@@ -145,8 +147,10 @@
   font-size: 14px;
 }
 
-.menuItem:hover {
-  background-color: var(--color-gray-100);
+@media (hover: hover) {
+  .menuItem:hover {
+    background-color: var(--color-gray-100);
+  }
 }
 
 /* ---- 発言 ---- */

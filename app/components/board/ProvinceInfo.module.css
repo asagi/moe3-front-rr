@@ -49,8 +49,10 @@
   font-size: 12px;
 }
 
-.close:hover {
-  background-color: var(--color-gray-100);
+@media (hover: hover) {
+  .close:hover {
+    background-color: var(--color-gray-100);
+  }
 }
 
 .full {

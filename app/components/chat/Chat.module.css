@@ -95,8 +95,10 @@
   padding: 10px 12px;
 }
 
-.channel:hover {
-  background-color: var(--color-gray-50, #f9fafb);
+@media (hover: hover) {
+  .channel:hover {
+    background-color: var(--color-gray-50, #f9fafb);
+  }
 }
 
 /*
@@ -112,8 +114,10 @@
   background-color: #dae8fc;
 }
 
-.channel[data-kind="group"]:hover {
-  background-color: #c6dbf9;
+@media (hover: hover) {
+  .channel[data-kind="group"]:hover {
+    background-color: #c6dbf9;
+  }
 }
 
 .channel[data-kind="personal"] {
@@ -122,8 +126,10 @@
   color: #fff;
 }
 
-.channel[data-kind="personal"]:hover {
-  background-color: #56687a;
+@media (hover: hover) {
+  .channel[data-kind="personal"]:hover {
+    background-color: #56687a;
+  }
 }
 
 .channel[data-kind="personal"] .channelPreview,
@@ -209,8 +215,10 @@
   font-size: 13px;
 }
 
-.backLink:hover {
-  background-color: var(--color-gray-100);
+@media (hover: hover) {
+  .backLink:hover {
+    background-color: var(--color-gray-100);
+  }
 }
 
 /* ---- メッセージ ---- */
@@ -302,8 +310,10 @@
   color: #fff;
 }
 
-.bubbleLink:hover .bubble.personal {
-  background-color: #56687a;
+@media (hover: hover) {
+  .bubbleLink:hover .bubble.personal {
+    background-color: #56687a;
+  }
 }
 
 /* 本文が読める密談は、押すとそのグループチャンネルへ移る */
@@ -312,8 +322,10 @@
   min-width: 0;
 }
 
-.bubbleLink:hover .bubble {
-  background-color: #c6dbf9;
+@media (hover: hover) {
+  .bubbleLink:hover .bubble {
+    background-color: #c6dbf9;
+  }
 }
 
 .bubbleLink:focus-visible {
@@ -502,8 +514,10 @@
   color: var(--color-brand);
 }
 
-.sendButton:hover:not(:disabled) {
-  background-color: var(--color-gray-100);
+@media (hover: hover) {
+  .sendButton:hover:not(:disabled) {
+    background-color: var(--color-gray-100);
+  }
 }
 
 .sendButton:disabled {
@@ -545,8 +559,10 @@
   font-size: 14px;
 }
 
-.newChannelButton:hover {
-  background-color: var(--color-gray-50, #f9fafb);
+@media (hover: hover) {
+  .newChannelButton:hover {
+    background-color: var(--color-gray-50, #f9fafb);
+  }
 }
 
 .newChannel {
@@ -621,8 +637,10 @@
   color: #fff;
 }
 
-.newChannelSubmit:hover:not(:disabled) {
-  background-color: var(--color-brand-hover);
+@media (hover: hover) {
+  .newChannelSubmit:hover:not(:disabled) {
+    background-color: var(--color-brand-hover);
+  }
 }
 
 .newChannelSubmit:disabled {
@@ -685,8 +703,10 @@
   color: var(--color-gray-700);
 }
 
-.boardPanelButton:hover {
-  background-color: var(--color-gray-100);
+@media (hover: hover) {
+  .boardPanelButton:hover {
+    background-color: var(--color-gray-100);
+  }
 }
 
 .boardPanelButton:focus-visible {

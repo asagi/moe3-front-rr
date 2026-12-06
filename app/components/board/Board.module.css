@@ -186,8 +186,10 @@
 .selectable {
   cursor: pointer;
 }
-.selectable:hover {
-  filter: brightness(0.92);
+@media (hover: hover) {
+  .selectable:hover {
+    filter: brightness(0.92);
+  }
 }
 /* 枠線は強調しない（選んだ地域は〇で示す） */
 .selectable:focus {

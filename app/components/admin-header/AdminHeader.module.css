@@ -78,8 +78,10 @@
   cursor: pointer;
 }
 
-.button:hover:not(:disabled) {
-  background-color: rgb(255 255 255 / 0.15);
+@media (hover: hover) {
+  .button:hover:not(:disabled) {
+    background-color: rgb(255 255 255 / 0.15);
+  }
 }
 
 .button:disabled {

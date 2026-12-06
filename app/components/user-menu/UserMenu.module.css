@@ -53,10 +53,15 @@
   text-align: left;
 }
 
-.item:hover,
 .item:focus-visible {
   outline: none;
   background-color: var(--color-gray-100);
+}
+
+@media (hover: hover) {
+  .item:hover {
+    background-color: var(--color-gray-100);
+  }
 }
 
 .toggleItem {

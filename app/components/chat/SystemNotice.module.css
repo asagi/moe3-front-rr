@@ -119,8 +119,10 @@
   line-height: 1.5;
 }
 
-.groupToggle:hover {
-  background-color: var(--color-gray-100);
+@media (hover: hover) {
+  .groupToggle:hover {
+    background-color: var(--color-gray-100);
+  }
 }
 
 .group[data-variant="log"] .groupToggle {

@@ -15,8 +15,12 @@
   text-decoration: none;
 }
 
-.item:hover {
-  border-color: var(--color-brand);
+/* タッチ端末では :hover が最後に触れた位置に残る（前のページでタップした位置にある卓が
+   選ばれたように見える）ので、マウスなどホバーできる端末だけに限る */
+@media (hover: hover) {
+  .item:hover {
+    border-color: var(--color-brand);
+  }
 }
 
 .item:focus-visible {
