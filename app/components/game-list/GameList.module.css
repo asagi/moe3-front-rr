@@ -13,6 +13,7 @@
   padding: 10px 12px;
   color: #333;
   text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* タッチ端末では :hover が最後に触れた位置に残る（前のページでタップした位置にある卓が
@@ -21,6 +22,12 @@
   .item:hover {
     border-color: var(--color-brand);
   }
+}
+
+/* 触れている間と、押してから移り先のページが出るまで。タッチ端末でも押せたことが分かるようにする */
+.item:active,
+.item.pending {
+  border-color: var(--color-brand);
 }
 
 .item:focus-visible {

@@ -1,4 +1,5 @@
-import { Link } from "react-router";
+import { useEffect, useState } from "react";
+import { Link, useNavigation } from "react-router";
 import {
   DURATION_TYPE_LABELS,
   FACE_TYPE_LABELS,
@@ -21,6 +22,15 @@ export interface GameListProps {
 
 /** 卓の一覧（各行は卓のページへのリンク。卓の状態に合わせたページが開く） */
 export const GameList = ({ games, emptyMessage }: GameListProps) => {
+  // 押した卓は、移り先のページが出るまで枠を色付きにする（押せたことがすぐ分かるように）。
+  // 入口のルートは別のページへリダイレクトするので、NavLink の isPending では途中で消える。
+  // そのため押した卓を覚えておき、移り終わったら（idle に戻ったら）忘れる
+  const navigation = useNavigation();
+  const [pendingUuid, setPendingUuid] = useState<string | null>(null);
+  useEffect(() => {
+    if (navigation.state === "idle") setPendingUuid(null);
+  }, [navigation.state]);
+
   if (games == null) {
     return (
       <p className={styles.message} role="alert">
@@ -37,7 +47,15 @@ export const GameList = ({ games, emptyMessage }: GameListProps) => {
       {games.map((game) => (
         <li key={game.game_uuid}>
           {/* 卓の状態に合わせたページ（卓情報・チャット・命令）に、入口のルートから移る */}
-          <Link to={`/games/${game.game_uuid}/enter`} className={styles.item}>
+          <Link
+            to={`/games/${game.game_uuid}/enter`}
+            className={
+              pendingUuid === game.game_uuid
+                ? `${styles.item} ${styles.pending}`
+                : styles.item
+            }
+            onClick={() => setPendingUuid(game.game_uuid)}
+          >
             <div className={styles.head}>
               <span className={styles.title}>
                 {gameTitle(game)}

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { createElement } from "react";
-import { MemoryRouter } from "react-router";
+import { createRoutesStub } from "react-router";
 
 import { expect, within } from "storybook/test";
 
@@ -28,8 +28,15 @@ const meta = {
   title: "Components/GameList",
   component: GameList,
   tags: ["autodocs"],
-  // 各行が <Link> なのでルーターで包む
-  decorators: [(Story) => createElement(MemoryRouter, null, createElement(Story))],
+  // 各行が <Link> で、押した卓の表示に useNavigation を使うので、データルーターの中で描く
+  decorators: [
+    (Story) =>
+      createElement(
+        createRoutesStub([
+          { path: "*", Component: () => createElement(Story) },
+        ]),
+      ),
+  ],
   args: {
     emptyMessage: "現在参加している卓はありません",
   },
@@ -56,17 +63,28 @@ export const Default: Story = {
           duration_type: "short",
         },
       }),
-      game({ game_uuid: "c", game_number: 12, status: "closed", season: "1908 年秋" }),
-      game({ game_uuid: "d", game_number: 7, status: "aborted", season: "1902 年春" }),
+      game({
+        game_uuid: "c",
+        game_number: 12,
+        status: "closed",
+        season: "1908 年秋",
+      }),
+      game({
+        game_uuid: "d",
+        game_number: 7,
+        status: "aborted",
+        season: "1902 年春",
+      }),
     ],
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole("link", { name: /第 42 卓/ })).toHaveAttribute(
-      "href",
-      "/games/a/enter",
-    );
-    await expect(canvas.getByRole("link", { name: /番号未定/ })).toBeInTheDocument();
+    await expect(
+      canvas.getByRole("link", { name: /第 42 卓/ }),
+    ).toHaveAttribute("href", "/games/a/enter");
+    await expect(
+      canvas.getByRole("link", { name: /番号未定/ }),
+    ).toBeInTheDocument();
     // 鍵卓の行にだけ鍵の印が出る
     await expect(canvas.getAllByRole("img", { name: "鍵卓" })).toHaveLength(1);
   },
