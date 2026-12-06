@@ -85,5 +85,6 @@ export const ChannelList = ({
 const preview = (m: NonNullable<ChannelSummary["lastMessage"]>) => {
   if (m.context == null) return "（内容は非公開）";
   const name = senderName(m);
-  return name ? `${name}: ${m.context}` : m.context;
+  const context = m.context.trim();
+  return name ? `${name}: ${context}` : context;
 };

@@ -60,14 +60,16 @@ export const ChatComposer = ({
   const id = useId();
   const [text, setText] = useState("");
   useEffect(() => setText(""), [resetKey]);
-  const hasDraft = text.trim() !== "";
+  // 前後の空白・改行は送らない（吹き出しの下に空行が出るのを防ぐ）
+  const trimmed = text.trim();
+  const hasDraft = trimmed !== "";
   useEffect(() => onDraftChange?.(hasDraft), [hasDraft]);
 
   const disabled = disabledReason != null;
-  const tooLong = text.length > MAX_MESSAGE_LENGTH;
-  const canSend = !disabled && !submitting && !tooLong && text.trim() !== "";
+  const tooLong = trimmed.length > MAX_MESSAGE_LENGTH;
+  const canSend = !disabled && !submitting && !tooLong && hasDraft;
   const send = () => {
-    if (canSend) onSend?.(text);
+    if (canSend) onSend?.(trimmed);
   };
 
   return (
@@ -85,7 +87,7 @@ export const ChatComposer = ({
       {(error || tooLong) && (
         <p className={styles.composerError} role="alert">
           {tooLong
-            ? `${MAX_MESSAGE_LENGTH} 文字までです（${text.length} 文字）`
+            ? `${MAX_MESSAGE_LENGTH} 文字までです（${trimmed.length} 文字）`
             : error}
         </p>
       )}

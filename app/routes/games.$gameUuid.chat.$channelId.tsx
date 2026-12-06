@@ -306,8 +306,9 @@ export async function action({ request, params, context }: Route.ActionArgs) {
   }
 
   const formData = await request.formData();
-  const text = String(formData.get("context") ?? "");
-  if (text.trim() === "") {
+  // 前後の空白・改行は落として送る（吹き出しの下に空行が出るのを防ぐ）
+  const text = String(formData.get("context") ?? "").trim();
+  if (text === "") {
     return data<PostResult>(
       { error: "発言を入力してください。" },
       { status: 400 },
