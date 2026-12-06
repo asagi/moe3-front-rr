@@ -178,7 +178,7 @@ export const Notices: Story = {
     ).toBeInTheDocument();
     await expect(canvas.getByText("が除去されました")).toBeInTheDocument();
     await expect(
-      canvas.getByText("次回更新時刻が 11 月 27 日 (金) 21:00 に変わりました"),
+      canvas.getByText("次回更新時刻が 11 月 27 日 (金) 21:00 に変わりました（毎日のメインフェイズ終了時刻も 21:00 になります）"),
     ).toBeInTheDocument();
     // 知らない種類はサーバーの本文
     await expect(

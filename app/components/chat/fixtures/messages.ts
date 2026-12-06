@@ -229,7 +229,7 @@ export const noticeMessages: ChatMessage[] = [
     created_at: "2026-11-26 10:30",
     notice: {
       type: "next_update_at_changed",
-      params: { next_update_at: "2026-11-27 21:00" },
+      params: { next_update_at: "2026-11-27 21:00", daily_update_time: "21:00" },
     },
   }),
   // 開戦前夜に開始日と更新時刻を変えた（並びの確認用。実際は開戦前夜のシーズンに出る）
@@ -237,7 +237,7 @@ export const noticeMessages: ChatMessage[] = [
     sender_kind: "system",
     kind: "system",
     turn: "1901f",
-    context: "開始日時が 2026-12-06 21:00 に変更されました（毎日の更新時刻は 21 時）。",
+    context: "開始日時が 2026-12-06 21:00 に変更されました（毎日のメインフェイズ終了時刻は 21 時）。",
     created_at: "2026-11-26 10:35",
     notice: {
       type: "start_changed",

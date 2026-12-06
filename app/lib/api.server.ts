@@ -492,9 +492,9 @@ export const putNextUpdateAt = (
   });
 
 /**
- * PUT /admin/games/{uuid}/start: 開戦前夜（募集中・開始待ち）に、開始日と更新時刻（毎日の更新時刻）をまとめて変える（卓主のみ）。
+ * PUT /admin/games/{uuid}/start: 開戦前夜（募集中・開始待ち）に、開始日と更新時刻（毎日のメインフェイズ終了時刻）をまとめて変える（卓主のみ）。
  * 開始日時は今から 30 分より後だけ（30 分以内は 400 next_update_too_soon）。
- * 開戦前夜は next-update-at では変えられない（開始日時と毎日の更新時刻がずれるため）
+ * 開戦前夜は next-update-at では変えられない（開始日時と毎日のメインフェイズ終了時刻がずれるため）
  * @param startDate JST の "YYYY-MM-DD"
  * @param firstPeriodHour JST の 0〜23 時
  * @param dryRun true なら保存せずに、検証と試算（1901 年春のメインフェイズの期限）だけをする

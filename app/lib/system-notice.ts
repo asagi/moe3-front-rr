@@ -144,11 +144,15 @@ export const noticeSegments = (
       ];
     case "next_update_at_changed":
       return [
-        `次回更新時刻が ${dateTimeLabel(notice.params.next_update_at)} に変わりました`,
+        `次回更新時刻が ${dateTimeLabel(notice.params.next_update_at)} に変わりました${
+          notice.params.daily_update_time
+            ? `（毎日のメインフェイズ終了時刻も ${notice.params.daily_update_time} になります）`
+            : ""
+        }`,
       ];
     case "start_changed":
       return [
-        `開始日時が ${dateTimeLabel(notice.params.start_at)} に変わりました（毎日の更新時刻は ${notice.params.first_period_hour} 時）`,
+        `開始日時が ${dateTimeLabel(notice.params.start_at)} に変わりました（毎日のメインフェイズ終了時刻は ${notice.params.first_period_hour} 時）`,
       ];
     case "power_returned":
       return [{ power: notice.params.power }, "が無政府状態から復帰しました"];

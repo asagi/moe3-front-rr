@@ -184,6 +184,7 @@ export const NextUpdateForm = ({
           direction={direction}
           phase={phase}
           regulation={regulation}
+          current={current}
           onConfirm={() => {
             onSubmit(shown.nextUpdateAt);
             setPending(null);
@@ -194,7 +195,9 @@ export const NextUpdateForm = ({
       <p className={styles.note}>
         {debrief
           ? "この時刻に卓が閉じます。延長も前倒しもできます。今から 30 分より後を指定してください。変更するとシステムメッセージで全員に知らされます。"
-          : "延長も前倒しもできます。今から 30 分より後を指定してください。変更するとシステムメッセージで全員に知らされます。"}
+          : dayButtons
+            ? "延長も前倒しもできます。今から 30 分より後を指定してください。時刻を変えると、毎日のメインフェイズ終了時刻もその時刻に変わります。変更するとシステムメッセージで全員に知らされます。"
+            : "延長も前倒しもできます。今から 30 分より後を指定してください。変更するとシステムメッセージで全員に知らされます。"}
       </p>
       {error && (
         <p className={styles.error} role="alert">
@@ -205,12 +208,16 @@ export const NextUpdateForm = ({
   );
 };
 
+/** "YYYY-MM-DD HH:mm" の時刻部分（"HH:mm"） */
+const timeOf = (value: string) => value.slice(-5);
+
 /** 確定前の確認（変更後の日時と、その次のメインフェイズの日時） */
 const NextUpdateConfirm = ({
   preview,
   direction,
   phase,
   regulation,
+  current,
   onConfirm,
   onCancel,
 }: {
@@ -218,12 +225,23 @@ const NextUpdateConfirm = ({
   direction: "延長" | "前倒し";
   phase: NextUpdateFormProps["phase"];
   regulation: NextUpdateFormProps["regulation"];
+  current: string | null;
   onConfirm: () => void;
   onCancel: () => void;
 }) => {
   const { nextUpdateAt, followingUpdateAt } = preview;
   const following =
     phase === "debrief" || followingUpdateAt == null ? null : followingUpdateAt;
+  // 通常・定時進行は、時刻（時:分）がその次以降に引き継がれる。
+  // サーバーの試算（その次の期限が同じ時刻になっているか）で判断し、時刻が変わるときだけ添える
+  const newTime = timeOf(nextUpdateAt);
+  const dailyChanged =
+    following != null &&
+    regulation.duration_type === "normal" &&
+    regulation.progress_mode === "scheduled" &&
+    timeOf(following) === newTime &&
+    current != null &&
+    timeOf(current) !== newTime;
   return (
     <ConfirmBox confirmLabel={`${direction}する`} onConfirm={onConfirm} onCancel={onCancel}>
       <p>
@@ -231,6 +249,7 @@ const NextUpdateConfirm = ({
           ? `卓を閉じる時刻を ${formatDateTimeJa(nextUpdateAt)} に${direction}します。この時刻に卓が閉じます。`
           : `次回更新日時を ${formatDateTimeJa(nextUpdateAt)} に${direction}します。`}
       </p>
+      {dailyChanged && <p>毎日のメインフェイズ終了時刻も {newTime} になります。</p>}
       {following && (
         <FollowingLine
           label="その次のメインフェイズ"
@@ -329,7 +348,7 @@ export interface StartFormProps extends ControlState {
 
 /**
  * 開戦前夜（募集中・開始待ち）の開始日時の変更。卓を作るときと同じく、開始日と更新時刻（時）で指定する。
- * 更新時刻を変えると、毎日の更新時刻も変わる（開始日時と毎日の更新時刻がずれないように、まとめて変える）。
+ * 更新時刻を変えると、毎日のメインフェイズ終了時刻も変わる（開始日時と毎日のメインフェイズ終了時刻がずれないように、まとめて変える）。
  * 押すとサーバーで試算し、変更後の開始日時と 1901 年春のメインフェイズの期限を確認してから変える
  */
 export const StartForm = ({
@@ -363,7 +382,7 @@ export const StartForm = ({
   const direction = startAt < current ? "前倒し" : "延長";
   const busy = submitting || previewing;
   const shown = pending != null && preview?.startAt === pending ? preview : null;
-  // 更新時刻が毎日の更新時刻として使われるのは、通常・定時進行の卓だけ
+  // 更新時刻が毎日のメインフェイズ終了時刻として使われるのは、通常・定時進行の卓だけ
   const daily =
     regulation.duration_type === "normal" && regulation.progress_mode === "scheduled";
   const reset = () => setPending(null);
@@ -434,7 +453,7 @@ export const StartForm = ({
           onCancel={reset}
         >
           <p>開始日時を {formatDateTimeJa(shown.startAt)} に{direction}します。</p>
-          {daily && hour !== currentHour && <p>毎日の更新時刻は {hour} 時になります。</p>}
+          {daily && hour !== currentHour && <p>毎日のメインフェイズ終了時刻は {hour} 時になります。</p>}
           {shown.followingUpdateAt && (
             <FollowingLine
               label="1901 年春のメインフェイズ"
@@ -450,7 +469,7 @@ export const StartForm = ({
       )}
       <p className={styles.note}>
         {daily
-          ? "更新時刻は、毎日のメインフェイズの更新時刻にもなります（変えると毎日の更新時刻も変わります）。"
+          ? "更新時刻は、毎日のメインフェイズ終了時刻にもなります（変えると両方が変わります）。"
           : "更新時刻は、開始の時刻にだけ使われます。"}
         延長も前倒しもできます。今から 30 分より後を指定してください。変更するとシステムメッセージで全員に知らされます。
       </p>

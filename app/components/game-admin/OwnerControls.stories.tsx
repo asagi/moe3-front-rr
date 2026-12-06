@@ -77,7 +77,23 @@ export const NextUpdateDayButtons: Story = {
   },
 };
 
-/** 確認：日付をまたがずに前倒しすると、次のメインフェイズが短くなる（目立たせる） */
+/** 確認：時刻を変えると、毎日のメインフェイズ終了時刻も変わる（通常・定時進行。その次の期限も同じ時刻） */
+export const NextUpdateConfirmDailyTime: Story = {
+  args: { preview: { nextUpdateAt: "2026-11-28 21:30", followingUpdateAt: "2026-11-29 21:30" } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await typeDateTime(canvasElement, "2026-11-28T21:30");
+    await userEvent.click(canvas.getByRole("button", { name: "延長する" }));
+    const dialog = canvas.getByRole("alertdialog");
+    await expect(dialog).toHaveTextContent("毎日のメインフェイズ終了時刻も 21:30 になります");
+    await expect(dialog).toHaveTextContent("メインフェイズは 24 時間）");
+  },
+};
+
+/**
+ * 確認：日付をまたがずに前倒しすると、次のメインフェイズが短くなる（目立たせる）。
+ * 時刻を引き継ぐサーバー（issues/20261206-03）より前の試算。引き継がないので、毎日のメインフェイズ終了時刻の行は出ない
+ */
 export const NextUpdateConfirmShortened: Story = {
   args: { preview: { nextUpdateAt: "2026-11-27 21:00", followingUpdateAt: "2026-11-28 00:00" } },
   play: async ({ canvasElement, args }) => {
@@ -86,6 +102,7 @@ export const NextUpdateConfirmShortened: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "前倒しする" }));
     const dialog = canvas.getByRole("alertdialog");
     await expect(dialog).toHaveTextContent("メインフェイズは 3 時間で、ふだんより短くなります");
+    await expect(dialog).not.toHaveTextContent("毎日のメインフェイズ終了時刻");
     await userEvent.click(within(dialog).getByRole("button", { name: "前倒しする" }));
     await expect(args.onSubmit).toHaveBeenCalledWith("2026-11-27 21:00");
   },
@@ -99,6 +116,8 @@ export const NextUpdateConfirm: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "1 日延ばす" }));
     await userEvent.click(canvas.getByRole("button", { name: "延長する" }));
     await expect(canvas.getByRole("alertdialog")).toHaveTextContent("メインフェイズは 24 時間）");
+    // 時刻は変わらないので、毎日のメインフェイズ終了時刻の行は出ない
+    await expect(canvas.getByRole("alertdialog")).not.toHaveTextContent("毎日のメインフェイズ終了時刻");
   },
 };
 
@@ -162,7 +181,7 @@ export const StartRecruiting: Story = {
   },
 };
 
-/** 開始日時：更新時刻も変えると、確認の枠に毎日の更新時刻と 1901 年春の期限を出す */
+/** 開始日時：更新時刻も変えると、確認の枠に毎日のメインフェイズ終了時刻と 1901 年春の期限を出す */
 export const StartConfirm: Story = {
   render: () => {
     const onSubmit = fn();
@@ -183,7 +202,7 @@ export const StartConfirm: Story = {
     await userEvent.selectOptions(canvas.getByLabelText("新しい更新時刻（時）"), "21");
     await userEvent.click(canvas.getByRole("button", { name: "延長する" }));
     const dialog = canvas.getByRole("alertdialog");
-    await expect(dialog).toHaveTextContent("毎日の更新時刻は 21 時になります");
+    await expect(dialog).toHaveTextContent("毎日のメインフェイズ終了時刻は 21 時になります");
     await expect(dialog).toHaveTextContent("1901 年春のメインフェイズの更新日時");
     await expect(dialog).toHaveTextContent("メインフェイズは 24 時間）");
   },

@@ -86,8 +86,12 @@ export type SystemNotice =
       type: "territory_released";
       params: { province: string; old_power: PowerCode };
     }
-  | { type: "next_update_at_changed"; params: { next_update_at: string } }
-  /** 開戦前夜に、卓主が開始日と更新時刻（毎日の更新時刻）を変えた */
+  | {
+      type: "next_update_at_changed";
+      /** daily_update_time：通常・定時進行の卓で毎日のメインフェイズ終了時刻（JST の "HH:mm"）も変わったときだけ入る */
+      params: { next_update_at: string; daily_update_time?: string };
+    }
+  /** 開戦前夜に、卓主が開始日と更新時刻（毎日のメインフェイズ終了時刻）を変えた */
   | {
       type: "start_changed";
       params: { start_at: string; first_period_hour: number };
