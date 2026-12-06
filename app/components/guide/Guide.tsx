@@ -8,15 +8,15 @@ import type { ReactNode } from "react";
 /** 参加方法 */
 export const JoinGuide = () => (
   <GuideCard id="join-guide-title" title="参加方法">
-    <ol className="list-decimal space-y-1.5 pl-5">
-      <li>Discord アカウントでログインします。</li>
-      <li>「稼働中の卓を見る」から、募集中の卓を選びます。</li>
-      <li>
+    <ol className="space-y-3">
+      <Step n={1}>Discord アカウントでログインします。</Step>
+      <Step n={2}>「稼働中の卓を見る」から、募集中の卓を選びます。</Step>
+      <Step n={3}>
         希望国を選んで参加を申請します。申請は取り消せません。鍵付きの卓は、卓主から聞いたキーワードが必要です。
-      </li>
-      <li>開始日時までに 7 人そろうと始まります。そろわなければ中止です。</li>
+      </Step>
+      <Step n={4}>開始日時までに 7 人そろうと始まります。そろわなければ中止です。</Step>
     </ol>
-    <p className="mt-3">
+    <p className="mt-5 rounded-lg bg-brand/8 px-4 py-3">
       卓は自分で立てることもできます。マイページの「新しく募集する」から、進行モード・メインフェイズの長さ・開始日時を選んで募集してください。
     </p>
   </GuideCard>
@@ -42,33 +42,32 @@ export const LocalRules = () => (
     <Topic
       title="進行"
       before={
-        <table className="mb-2 w-full border-collapse text-center text-[13px]">
-          <thead>
-            <tr className="bg-gray-100">
-              <th scope="col" className="border border-gray-200 px-2 py-1" />
-              <th scope="col" className="border border-gray-200 px-2 py-1">
-                標準
-              </th>
-              <th scope="col" className="border border-gray-200 px-2 py-1">
-                短期
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {PHASE_LENGTH_ROWS.map(([label, normal, short]) => (
-              <tr key={label}>
-                <th
-                  scope="row"
-                  className="border border-gray-200 px-2 py-1 text-left font-normal"
-                >
-                  {label}
+        <div className="mb-3 overflow-hidden rounded-lg ring-1 ring-gray-200">
+          <table className="w-full text-center text-[13px]">
+            <thead>
+              <tr className="bg-brand/8 text-brand">
+                <th scope="col" className="px-3 py-1.5" />
+                <th scope="col" className="px-3 py-1.5 font-bold">
+                  標準
                 </th>
-                <td className="border border-gray-200 px-2 py-1">{normal}</td>
-                <td className="border border-gray-200 px-2 py-1">{short}</td>
+                <th scope="col" className="px-3 py-1.5 font-bold">
+                  短期
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {PHASE_LENGTH_ROWS.map(([label, normal, short]) => (
+                <tr key={label}>
+                  <th scope="row" className="px-3 py-1.5 text-left font-normal text-gray-500">
+                    {label}
+                  </th>
+                  <td className="px-3 py-1.5 tabular-nums">{normal}</td>
+                  <td className="px-3 py-1.5 tabular-nums">{short}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       }
     >
       <li>定時進行の卓は、期限が来ると更新されます。</li>
@@ -77,6 +76,9 @@ export const LocalRules = () => (
       </li>
       <li>
         卓主は、定時進行の卓を途中で合意進行に切り替えられます（元には戻せません）。
+      </li>
+      <li>
+        卓主は、次回更新時刻を変えられます。標準・定時進行の卓では、時刻を変えると、毎日のメインフェイズ終了時刻もその時刻に変わります。
       </li>
     </Topic>
     <Topic title="チャット">
@@ -144,8 +146,10 @@ const GuideCard = ({
 }) => (
   <section aria-labelledby={id} className="w-full px-4 pb-8">
     <div className="mx-auto max-w-160 rounded-xl bg-white px-6 py-7 text-sm leading-relaxed text-gray-700 shadow-sm ring-1 ring-black/5">
-      <h2 id={id} className="mb-4 text-center text-lg font-bold text-gray-900">
+      <h2 id={id} className="mb-6 text-center text-lg font-bold text-gray-900">
         {title}
+        {/* 見出しの下の短いアクセント線 */}
+        <span aria-hidden="true" className="mx-auto mt-2 block h-1 w-8 rounded-full bg-brand" />
       </h2>
       {children}
     </div>
@@ -163,9 +167,26 @@ const Topic = ({
   before?: ReactNode;
   children: ReactNode;
 }) => (
-  <div className="mt-4 first-of-type:mt-0">
-    <h3 className="mb-1 font-bold text-gray-900">{title}</h3>
+  // 小見出しの前に細い区切り線を引いて、項目どうしを分ける（最初の項目は線なし）
+  <div className="border-t border-gray-100 pt-4 mt-4 first-of-type:mt-0 first-of-type:border-t-0 first-of-type:pt-0">
+    <h3 className="mb-2 flex items-center gap-2 font-bold text-gray-900">
+      <span aria-hidden="true" className="h-4 w-1 rounded-full bg-brand" />
+      {title}
+    </h3>
     {before}
-    <ul className="list-disc space-y-1 pl-5">{children}</ul>
+    <ul className="list-disc space-y-1 pl-5 marker:text-brand/50">{children}</ul>
   </div>
+);
+
+/** 参加方法の 1 ステップ（番号はサイトの色の丸） */
+const Step = ({ n, children }: { n: number; children: ReactNode }) => (
+  <li className="flex items-start gap-3">
+    <span
+      aria-hidden="true"
+      className="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand text-xs font-bold text-white"
+    >
+      {n}
+    </span>
+    <span className="pt-0.5">{children}</span>
+  </li>
 );
