@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import type { Route } from "./+types/home";
+import { AdUnit, type AdUnitIds } from "~/components/ad-unit/AdUnit";
+import { adsensePublisherId } from "~/lib/adsense.server";
 import { BoardWithInfo } from "~/components/board/BoardWithInfo";
 import { Greeting } from "~/components/greeting/Greeting";
 import { JoinGuide, LocalRules } from "~/components/guide/Guide";
@@ -24,7 +26,22 @@ export function meta({}: Route.MetaArgs) {
   ];
 }
 
-export default function Home() {
+/** Greeting の下の広告の ID。どちらかの環境変数が空なら広告を出さない */
+export function loader() {
+  const publisherId = adsensePublisherId();
+  const slot = process.env.ADSENSE_HOME_SLOT?.trim();
+  // 広告コードの data-ad-client には ca- を付けた形で渡す
+  const ad: AdUnitIds | null =
+    publisherId && slot ? { client: `ca-${publisherId}`, slot } : null;
+  return { ad };
+}
+
+export default function Home({ loaderData }: Route.ComponentProps) {
+  return <HomeView ad={loaderData.ad} />;
+}
+
+/** トップページの中身（Storybook からは loader なしで使う） */
+export function HomeView({ ad }: { ad: AdUnitIds | null }) {
   // タイトルは開くたびに出す（閉じたことは覚えない）
   const [titleOpen, setTitleOpen] = useState(true);
   return (
@@ -55,9 +72,18 @@ export default function Home() {
       </div>
       {/* 歓迎メッセージ（ログインの説明と連絡先を含む） */}
       <Greeting />
+      {ad && <AdUnit {...ad} />}
       {/* 参加方法とローカルルール（ディプロマシーのルール自体は知っている人向け） */}
       <JoinGuide />
       <LocalRules />
+      <p className="pb-4 text-center text-xs">
+        <Link
+          to="/privacy"
+          className="text-gray-500 underline underline-offset-2 hover:text-brand"
+        >
+          プライバシーポリシー
+        </Link>
+      </p>
     </>
   );
 }

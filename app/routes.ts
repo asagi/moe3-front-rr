@@ -12,6 +12,7 @@ export default [
     route("games", "routes/games.tsx"),
     route("games/new", "routes/games.new.tsx"),
     route("games/closed", "routes/games.closed.tsx"),
+    route("privacy", "routes/privacy.tsx"),
     // 卓内のページ（卓ヘッダと画面下のタブバーを共通で出す）
     route("games/:gameUuid", "routes/games.$gameUuid.tsx", [
       index("routes/games.$gameUuid._index.tsx"),
@@ -26,6 +27,8 @@ export default [
       route("order-log", "routes/games.$gameUuid.order-log.tsx"),
     ]),
   ]),
+  // AdSense の ads.txt（環境変数 ADSENSE_CLIENT から組み立てる）
+  route("ads.txt", "routes/ads.txt.ts"),
   route("auth/discord", "routes/auth.discord.ts"),
   route("auth/discord/callback", "routes/auth.discord.callback.ts"),
   route("auth/logout", "routes/auth.logout.ts"),

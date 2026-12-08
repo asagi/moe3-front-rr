@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router";
 import { expect, fn, userEvent, within } from "storybook/test";
 
 import { Header, type HeaderUser } from "~/components/header/Header";
-import Home from "./home";
+import { HomeView } from "./home";
 
 /**
  * トップページを丸ごと（サイトヘッダ・地図とタイトル・歓迎メッセージ・入口のボタン・お問い合わせ）。
@@ -17,7 +17,7 @@ const HomePage = ({ user }: { user: HeaderUser | null }) => (
         <Header user={user} onLogin={fn()} onHome={fn()} onMyPage={fn()} onLogout={fn()} />
       </div>
       <main className="flex flex-col items-center justify-center pt-0 pb-4">
-        <Home />
+        <HomeView ad={null} />
       </main>
     </div>
   </MemoryRouter>
