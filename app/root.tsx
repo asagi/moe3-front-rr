@@ -6,6 +6,7 @@ import {
   Outlet,
   Scripts,
   ScrollRestoration,
+  useRouteLoaderData,
 } from "react-router";
 
 import type { Route } from "./+types/root";
@@ -27,6 +28,33 @@ export const links: Route.LinksFunction = () => [
   },
 ];
 
+/** GA4 の測定 ID。環境変数が空なら計測しない */
+export function loader() {
+  return { gaMeasurementId: process.env.GA_MEASUREMENT_ID || null };
+}
+
+/** 測定 ID はサーバー起動中は変わらないので、読み直さない */
+export function shouldRevalidate() {
+  return false;
+}
+
+/** GA4 の読み込みと初期化。ページ遷移は GA4 の拡張計測機能が URL の変化から拾う */
+function GoogleAnalytics({ measurementId }: { measurementId: string }) {
+  return (
+    <>
+      <script
+        async
+        src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(measurementId)}`}
+      />
+      <script
+        dangerouslySetInnerHTML={{
+          __html: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config',${JSON.stringify(measurementId)});`,
+        }}
+      />
+    </>
+  );
+}
+
 /**
  * スクロール位置を覚えておくときの鍵。
  * 命令画面は戻る・再読み込みでも位置を戻さず、いつも先頭から出す。
@@ -40,6 +68,9 @@ function scrollRestorationKey(location: Location): string {
 }
 
 export function Layout({ children }: { children: React.ReactNode }) {
+  // エラー画面でも Layout は使われるので、loader の値がないこともある
+  const gaMeasurementId =
+    useRouteLoaderData<typeof loader>("root")?.gaMeasurementId;
   return (
     <html lang="ja_JP">
       <head>
@@ -52,6 +83,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <meta name="apple-mobile-web-app-title" content="Diplomacy MOE" />
         <Meta />
         <Links />
+        {gaMeasurementId && <GoogleAnalytics measurementId={gaMeasurementId} />}
       </head>
       <body>
         {children}
