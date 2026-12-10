@@ -1,7 +1,11 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import type { Route } from "./+types/home";
-import { AdUnit, type AdUnitIds } from "~/components/ad-unit/AdUnit";
+import {
+  AdSenseScript,
+  AdUnit,
+  type AdUnitIds,
+} from "~/components/ad-unit/AdUnit";
 import { adsensePublisherId } from "~/lib/adsense.server";
 import { BoardWithInfo } from "~/components/board/BoardWithInfo";
 import { Greeting } from "~/components/greeting/Greeting";
@@ -26,18 +30,27 @@ export function meta({}: Route.MetaArgs) {
   ];
 }
 
-/** Greeting の下の広告の ID。どちらかの環境変数が空なら広告を出さない */
+/**
+ * AdSense の ID。広告コードは ADSENSE_CLIENT があれば出す（審査中もサイトの確認に要る）。
+ * Greeting の下の広告枠は ADSENSE_HOME_SLOT もあるときだけ出す
+ */
 export function loader() {
   const publisherId = adsensePublisherId();
   const slot = process.env.ADSENSE_HOME_SLOT?.trim();
-  // 広告コードの data-ad-client には ca- を付けた形で渡す
+  // 広告コードの client には ca- を付けた形で渡す
+  const adClient = publisherId ? `ca-${publisherId}` : null;
   const ad: AdUnitIds | null =
-    publisherId && slot ? { client: `ca-${publisherId}`, slot } : null;
-  return { ad };
+    adClient && slot ? { client: adClient, slot } : null;
+  return { adClient, ad };
 }
 
 export default function Home({ loaderData }: Route.ComponentProps) {
-  return <HomeView ad={loaderData.ad} />;
+  return (
+    <>
+      {loaderData.adClient && <AdSenseScript client={loaderData.adClient} />}
+      <HomeView ad={loaderData.ad} />
+    </>
+  );
 }
 
 /** トップページの中身（Storybook からは loader なしで使う） */

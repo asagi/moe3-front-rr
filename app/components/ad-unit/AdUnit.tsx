@@ -10,6 +10,19 @@ declare global {
 export type AdUnitIds = { client: string; slot: string };
 
 /**
+ * AdSense の広告コード（adsbygoogle.js）。
+ * React 19 が SSR の時点で head に移し、同じ src のものは 1 つにまとめてくれる。
+ * 審査中で広告ユニットがまだ無いときも、Google がサイトを確認できるようにこれだけは出す
+ */
+export const AdSenseScript = ({ client }: { client: string }) => (
+  <script
+    async
+    src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(client)}`}
+    crossOrigin="anonymous"
+  />
+);
+
+/**
  * AdSense のディスプレイ広告（レスポンシブ）。
  * 読み込み前から高さを確保して、広告が出たときに下の内容が押し下げられないようにする。
  * 広告が来なかったときは枠ごと隠す
@@ -34,12 +47,7 @@ export const AdUnit = ({ client, slot }: AdUnitIds) => {
       aria-label="広告"
       className="w-full px-4 pb-8 has-[ins[data-ad-status=unfilled]]:hidden"
     >
-      {/* React 19 が head に移し、ほかの AdUnit と重ねて読み込まないようにまとめてくれる */}
-      <script
-        async
-        src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(client)}`}
-        crossOrigin="anonymous"
-      />
+      <AdSenseScript client={client} />
       <div className="mx-auto max-w-160">
         <p className="mb-1 text-center text-xs text-gray-400">広告</p>
         {/* 広告の高さが決まるまでは 250px を確保しておく */}
