@@ -46,7 +46,11 @@ export interface ChatMessageListProps {
    * 「ここから未読」の区切りを入れる（画面はそこまでスクロールする）
    */
   unreadFrom?: string | null;
+  /** アイコンを白黒にする独り言（滅亡したあとに書かれたもの）の ID（defeatedPersonalIds） */
+  defeatedIds?: ReadonlySet<string>;
 }
+
+const NO_IDS: ReadonlySet<string> = new Set();
 
 /** チャンネルのメッセージ一覧 */
 export const ChatMessageList = ({
@@ -56,6 +60,7 @@ export const ChatMessageList = ({
   channelHref,
   emptyText = "このシーズンの発言はまだありません",
   unreadFrom = null,
+  defeatedIds = NO_IDS,
 }: ChatMessageListProps) => {
   if (messages.length === 0) {
     return <p className={styles.empty}>{emptyText}</p>;
@@ -67,9 +72,10 @@ export const ChatMessageList = ({
     unreadFrom == null
       ? -1
       : items.findIndex((item) =>
-          (item.kind === "boardEdits" ? item.messages : [firstMessageOf(item)]).some(
-            (m) => m.message_uuid === unreadFrom,
-          ),
+          (item.kind === "boardEdits"
+            ? item.messages
+            : [firstMessageOf(item)]
+          ).some((m) => m.message_uuid === unreadFrom),
         );
   return (
     <ol className={styles.messages} aria-label="メッセージ">
@@ -106,6 +112,7 @@ export const ChatMessageList = ({
                 self={self}
                 continued={continued}
                 channelHref={channelHref}
+                defeated={isGhost(m) || defeatedIds.has(m.message_uuid)}
               />
             )}
           </Fragment>
@@ -150,12 +157,15 @@ const MessageItem = ({
   self,
   continued,
   channelHref,
+  defeated,
 }: {
   message: ChatMessage;
   faceType: GameRegulation["face_type"];
   self: ChatSelf;
   continued: boolean;
   channelHref?: (channelId: string) => string | null;
+  /** 白黒のアイコンにするか（Ghost 発言と、滅亡したあとの独り言） */
+  defeated: boolean;
 }) => {
   const time = (
     <time className={styles.time} dateTime={m.created_at}>
@@ -254,7 +264,12 @@ const MessageItem = ({
     <li className={classes}>
       <span className={styles.icon}>
         {!continued && (
-          <SenderIcon message={m} faceType={faceType} name={name} />
+          <SenderIcon
+            message={m}
+            faceType={faceType}
+            name={name}
+            defeated={defeated}
+          />
         )}
       </span>
       <div className={styles.messageBody}>
@@ -276,10 +291,12 @@ const SenderIcon = ({
   message,
   faceType,
   name,
+  defeated,
 }: {
   message: ChatMessage;
   faceType: GameRegulation["face_type"];
   name: string;
+  defeated: boolean;
 }) => {
   switch (message.sender_kind) {
     case "admin":
@@ -293,13 +310,13 @@ const SenderIcon = ({
         />
       );
     default:
-      // Ghost 発言（滅亡した国）は白黒の画像
+      // Ghost 発言と滅亡したあとの独り言は白黒の画像
       return (
         <PowerImage
           faceType={faceType}
           code={message.sender}
           size={32}
-          defeated={isGhost(message)}
+          defeated={defeated}
         />
       );
   }

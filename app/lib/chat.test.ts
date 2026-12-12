@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   type ChatMessage,
   boardPanelOf,
+  defeatedPersonalIds,
   filterCategoriesFor,
   filterLog,
   firstUnreadOf,
@@ -155,5 +156,44 @@ describe("filterCategoriesFor", () => {
       "system",
       "open",
     ]);
+  });
+});
+
+describe("defeatedPersonalIds", () => {
+  const personal = (id: string, sender: "f" | "g") =>
+    msg(id, { kind: "personal", sender });
+
+  it("フェイズの始めから滅亡している国の独り言はすべて", () => {
+    const messages = [personal("01", "f"), personal("02", "g"), msg("03")];
+    expect([...defeatedPersonalIds(messages, ["f"])]).toEqual(["01"]);
+  });
+
+  it("途中の盤面編集で滅亡したら、最後にユニットか領土が減った通知より後だけ", () => {
+    const removed = msg("02", {
+      sender: null,
+      sender_kind: "system",
+      kind: "system",
+      notice: {
+        type: "unit_removed",
+        params: { unit: { power: "f", kind: "a", location: "par" } },
+      },
+    });
+    const released = msg("04", {
+      sender: null,
+      sender_kind: "system",
+      kind: "system",
+      notice: {
+        type: "territory_released",
+        params: { province: "bre", old_power: "f" },
+      },
+    });
+    const messages = [
+      personal("01", "f"),
+      removed,
+      personal("03", "f"),
+      released,
+      personal("05", "f"),
+    ];
+    expect([...defeatedPersonalIds(messages, ["f"])]).toEqual(["05"]);
   });
 });

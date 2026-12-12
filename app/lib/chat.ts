@@ -124,6 +124,47 @@ export interface ChatMessage {
 /** 滅亡した国の発言（Ghost 発言）か。アイコンを白黒にし、吹き出しを薄くする */
 export const isGhost = (m: Pick<ChatMessage, "kind">) => m.kind === "ghost";
 
+/** 盤面編集の通知で、その国のユニットか領土が減ったか */
+const removesFrom = (m: ChatMessage, power: PowerCode) => {
+  const n = m.notice;
+  if (m.kind !== "system" || !n) return false;
+  switch (n.type) {
+    case "unit_removed":
+      return n.params.unit.power === power;
+    case "unit_replaced":
+      return n.params.old_unit.power === power;
+    case "territory_released":
+    case "territory_replaced":
+      return n.params.old_power === power;
+    default:
+      return false;
+  }
+};
+
+/**
+ * 滅亡したあとに書かれた独り言の ID（アイコンを白黒にする）。
+ * messages は今のメインフェイズの発言（古い順）、eliminated は今滅亡している国。
+ * 滅亡はフェイズの始めに決まるが、フェイズの途中の盤面編集で滅亡したときは、
+ * その国のユニットか領土が最後に減った通知より後の独り言だけにする
+ */
+export const defeatedPersonalIds = (
+  messages: readonly ChatMessage[],
+  eliminated: readonly PowerCode[],
+) => {
+  const ids = new Set<string>();
+  const pending = new Set(eliminated);
+  for (let i = messages.length - 1; i >= 0 && pending.size > 0; i--) {
+    const m = messages[i];
+    if (m.kind === "personal" && m.sender && pending.has(m.sender)) {
+      ids.add(m.message_uuid);
+    }
+    for (const power of pending) {
+      if (removesFrom(m, power)) pending.delete(power);
+    }
+  }
+  return ids;
+};
+
 /** オープンチャンネル（全員向けの公開発言）の ID */
 export const OPEN_CHANNEL_ID = "open";
 

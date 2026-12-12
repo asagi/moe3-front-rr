@@ -38,6 +38,7 @@ import {
   firstUnreadOf,
   channelMessages,
   channelName,
+  defeatedPersonalIds,
   chatPath,
   filterCategoriesFor,
   filterLog,
@@ -274,6 +275,10 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
             }))
         : null,
     self: { power: viewer.power, username: viewer.username },
+    // 滅亡した国（滅亡したあとに書かれた独り言のアイコンを白黒にする）
+    eliminatedPowers: game.players.flatMap((p) =>
+      p.power && p.is_eliminated ? [p.power] : [],
+    ),
     // SSE で届いた発言も、担当国の割り当て後なら担当国の発言として出す
     assignedPowers: assignedPowersOf(game.players),
     sender: composerSender(game, viewer, postAs.ok && postAs.asAdmin, state.me),
@@ -380,6 +385,11 @@ export default function GameChatChannel({ loaderData }: Route.ComponentProps) {
   const hiddenPowers = useMemo(
     () => parseHiddenPowers(hiddenPowersParam),
     [hiddenPowersParam],
+  );
+  // フィルタで隠した盤面編集の通知も見るので、フィルタの前のメッセージで出す
+  const defeatedIds = useMemo(
+    () => defeatedPersonalIds(messages, loaderData.eliminatedPowers),
+    [messages, loaderData.eliminatedPowers],
   );
   const visible = filterEnabled
     ? filterLog(messages, { pov: null, self: self.power, hidden, hiddenPowers })
@@ -684,6 +694,7 @@ export default function GameChatChannel({ loaderData }: Route.ComponentProps) {
           messages={visible}
           faceType={faceType}
           self={self}
+          defeatedIds={defeatedIds}
           channelHref={channelId === OPEN_CHANNEL_ID ? channelHref : undefined}
           unreadFrom={
             openedReadUpTo == null
