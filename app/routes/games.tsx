@@ -17,7 +17,7 @@ export function meta({}: Route.MetaArgs) {
 /** 1 ページの件数 */
 const PER_PAGE = 20;
 
-/** 稼働中（終了・中止以外）の卓を取得する。ゲストも見られる */
+/** 稼働中（感想戦・終了・中止以外）の卓を取得する。ゲストも見られる */
 export async function loader({ request, context }: Route.LoaderArgs) {
   const page = parsePage(new URL(request.url).searchParams.get("page"));
   const state = context.get(meContext);

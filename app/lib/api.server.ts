@@ -117,7 +117,7 @@ export const getMe = (auth: ApiAuth) =>
   request<UserMe>("/users/me", { headers: authHeaders(auth) });
 
 export interface ListGamesParams {
-  /** active: Aborted・Closed 以外 / closed / aborted。未指定なら active */
+  /** active: 感想戦（Solo・Draw）・Closed・Aborted 以外 / closed: 感想戦と Closed / aborted。未指定なら active */
   status?: "active" | "closed" | "aborted";
   /** 参加している卓で絞り込む Discord ユーザー ID（指定時は認証必須） */
   user?: string;
@@ -266,11 +266,14 @@ export const putReadStateSince = (
   messageUuid: string | null,
   auth: ApiAuth,
 ) =>
-  request<ReadState>(`/games/${encodeURIComponent(gameUuid)}/read-state/since`, {
-    method: "PUT",
-    headers: { ...authHeaders(auth), "Content-Type": "application/json" },
-    body: JSON.stringify({ message_uuid: messageUuid }),
-  });
+  request<ReadState>(
+    `/games/${encodeURIComponent(gameUuid)}/read-state/since`,
+    {
+      method: "PUT",
+      headers: { ...authHeaders(auth), "Content-Type": "application/json" },
+      body: JSON.stringify({ message_uuid: messageUuid }),
+    },
+  );
 
 /**
  * PUT /games/{uuid}/read-state/channels/{channel_id}: チャンネルの既読の位置を進める

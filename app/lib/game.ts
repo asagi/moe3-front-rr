@@ -1,4 +1,4 @@
-/** 卓のステータス（一覧 API は finished、詳細 API は solo / draw を返す） */
+/** 卓のステータス（感想戦は solo / draw。finished は今の API では返らない） */
 export type GameStatus =
   | "preparing"
   | "ready"
@@ -222,7 +222,7 @@ export const seasonLabel = (season: string) => {
 
 /**
  * 終わった卓（Closed・Aborted）か。
- * Solo・Draw（一覧 API では Finished）は感想戦の最中なので、まだ終わっていない扱い
+ * Solo・Draw は感想戦の最中なので、まだ終わっていない扱い
  */
 export const isEnded = (game: Pick<GameDetail, "status">) =>
   game.status === "closed" || game.status === "aborted";
