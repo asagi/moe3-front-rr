@@ -21,6 +21,7 @@ const game = (overrides: Partial<GameSummary>): GameSummary => ({
   player_count: 7,
   is_owner: false,
   is_private: false,
+  owner: { username: "asagi", global_name: "あさぎ" },
   ...overrides,
 });
 
@@ -82,11 +83,54 @@ export const Default: Story = {
     await expect(
       canvas.getByRole("link", { name: /第 42 卓/ }),
     ).toHaveAttribute("href", "/games/a/enter");
+    // 募集中の卓は卓番号の代わりに卓主の名前を出す
     await expect(
-      canvas.getByRole("link", { name: /番号未定/ }),
-    ).toBeInTheDocument();
+      canvas.getByRole("link", { name: /卓主：あさぎ（@asagi）/ }),
+    ).toHaveAttribute("href", "/games/b/enter");
     // 鍵卓の行にだけ鍵の印が出る
     await expect(canvas.getAllByRole("img", { name: "鍵卓" })).toHaveLength(1);
+  },
+};
+
+const recruiting = (overrides: Partial<GameSummary>) =>
+  game({
+    game_number: null,
+    status: "preparing",
+    season: null,
+    next_update_at: "2026-12-15 19:00",
+    player_count: 3,
+    ...overrides,
+  });
+
+/** 募集中の卓の見出し（表示名のない卓主・長い名前・卓主が見つからない卓） */
+export const Recruiting: Story = {
+  args: {
+    games: [
+      recruiting({
+        game_uuid: "a",
+        owner: { username: "nameless", global_name: null },
+      }),
+      recruiting({
+        game_uuid: "b",
+        is_private: true,
+        owner: {
+          username: "very_long_username_for_test",
+          global_name: "とても長い表示名のユーザーさんです",
+        },
+      }),
+      recruiting({ game_uuid: "c", owner: null }),
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    // 表示名がなければユーザー名を出す
+    await expect(
+      canvas.getByRole("link", { name: /卓主：nameless（@nameless）/ }),
+    ).toBeInTheDocument();
+    // 卓主が見つからない卓は今までどおり
+    await expect(
+      canvas.getByRole("link", { name: /番号未定/ }),
+    ).toHaveAttribute("href", "/games/c/enter");
   },
 };
 

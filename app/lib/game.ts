@@ -31,6 +31,8 @@ export interface GameSummary {
   is_owner: boolean;
   /** 鍵卓か */
   is_private: boolean;
+  /** 卓主のプロフィール（数値 ID とアバターは返らない）。卓主が見つからない場合は null */
+  owner: Pick<GamePlayerUser, "username" | "global_name"> | null;
 }
 
 /** 1 卓あたりの最大人数 */

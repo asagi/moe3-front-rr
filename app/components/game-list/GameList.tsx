@@ -8,6 +8,7 @@ import {
   type GameSummary,
   MAX_PLAYERS,
   PROGRESS_MODE_LABELS,
+  displayName,
   gameTitle,
   isRecruiting,
 } from "~/lib/game";
@@ -58,7 +59,7 @@ export const GameList = ({ games, emptyMessage }: GameListProps) => {
           >
             <div className={styles.head}>
               <span className={styles.title}>
-                {gameTitle(game)}
+                <GameTitle game={game} />
                 {game.is_private && <LockIcon />}
               </span>
               <StatusBadge status={game.status} />
@@ -91,6 +92,22 @@ export const GameList = ({ games, emptyMessage }: GameListProps) => {
         </li>
       ))}
     </ul>
+  );
+};
+
+/**
+ * 卓の見出し。募集中の卓は卓番号がまだないので、卓主の名前で見分けられるようにする
+ * （卓主が見つからない卓は今までどおり「番号未定」）
+ */
+const GameTitle = ({ game }: { game: GameSummary }) => {
+  if (!isRecruiting(game) || game.owner == null) {
+    return <span className={styles.titleText}>{gameTitle(game)}</span>;
+  }
+  return (
+    <span className={styles.titleText}>
+      卓主：{displayName(game.owner)}
+      <span className={styles.ownerId}>（@{game.owner.username}）</span>
+    </span>
   );
 };
 

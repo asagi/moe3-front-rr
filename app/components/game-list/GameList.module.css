@@ -46,8 +46,23 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  min-width: 0;
   font-weight: 700;
   font-size: 15px;
+}
+
+/* 卓主の名前が長いときは、右のステータスとぶつからないよう 1 行に収めて「…」で省略する */
+.titleText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 卓主の @ユーザー名（名前より控えめに） */
+.ownerId {
+  color: var(--color-gray-500);
+  font-weight: 400;
+  font-size: 13px;
 }
 
 /* 鍵卓の印 */
