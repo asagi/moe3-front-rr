@@ -39,12 +39,13 @@ import { type GameDetail, POWERS, type PowerCode, ownerPhaseOf, seasonLabel } fr
 import { canMaintainGame, requireGame } from "~/lib/game.server";
 import { meContext } from "~/lib/me.server";
 import type { GameRouteHandle } from "./games.$gameUuid";
+import { gamePageTitle } from "~/lib/site";
 import type { Route } from "./+types/games.$gameUuid.maintenance";
 
 export const handle: GameRouteHandle = { gameTitle: "卓の管理" };
 
-export function meta({}: Route.MetaArgs) {
-  return [{ title: "卓の管理 | Diplomacy MOE" }];
+export function meta({ matches }: Route.MetaArgs) {
+  return [{ title: gamePageTitle(matches, "卓の管理") }];
 }
 
 /** 卓主と管理者モード中の管理者以外は開けないので、卓情報へ戻す */

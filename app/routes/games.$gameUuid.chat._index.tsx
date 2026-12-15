@@ -55,6 +55,7 @@ import { meContext } from "~/lib/me.server";
 import { reloadReadState, useUnreadCounts } from "~/lib/read-state";
 import { useMessageStream } from "~/lib/use-message-stream";
 import type { GameRouteHandle } from "./games.$gameUuid";
+import { gamePageTitle } from "~/lib/site";
 import type { Route } from "./+types/games.$gameUuid.chat._index";
 
 export const handle: GameRouteHandle = {
@@ -62,10 +63,10 @@ export const handle: GameRouteHandle = {
   seasonal: "chat",
 };
 
-export function meta({ loaderData }: Route.MetaArgs) {
+export function meta({ loaderData, matches }: Route.MetaArgs) {
   const title =
     loaderData?.layout === "viewer" ? "チャットログ" : "チャンネル一覧";
-  return [{ title: `${title} | Diplomacy MOE` }];
+  return [{ title: gamePageTitle(matches, title) }];
 }
 
 /** ログビューアーの視点（?pov=）とフィルタ（?hide= と ?hidePowers=）。画面の中だけで使い、loader には関係ない */

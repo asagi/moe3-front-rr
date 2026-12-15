@@ -4,12 +4,13 @@ import { chatPath } from "~/lib/chat";
 import { isEnded } from "~/lib/game";
 import { requireGame, resolveSeason } from "~/lib/game.server";
 import type { GameRouteHandle, loader as gameLoader } from "./games.$gameUuid";
+import { gamePageTitle } from "~/lib/site";
 import type { Route } from "./+types/games.$gameUuid.calendar";
 
 export const handle: GameRouteHandle = { gameTitle: "カレンダー", seasonal: "calendar" };
 
-export function meta({}: Route.MetaArgs) {
-  return [{ title: "カレンダー | Diplomacy MOE" }];
+export function meta({ matches }: Route.MetaArgs) {
+  return [{ title: gamePageTitle(matches, "カレンダー") }];
 }
 
 export async function loader({ request, context }: Route.LoaderArgs) {

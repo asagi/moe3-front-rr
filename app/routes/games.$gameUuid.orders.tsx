@@ -45,6 +45,7 @@ import {
 } from "~/lib/orders";
 import { useMessageStream } from "~/lib/use-message-stream";
 import type { GameRouteHandle } from "./games.$gameUuid";
+import { gamePageTitle } from "~/lib/site";
 import type { Route } from "./+types/games.$gameUuid.orders";
 
 export const handle: GameRouteHandle = {
@@ -52,8 +53,8 @@ export const handle: GameRouteHandle = {
   seasonal: "orders",
 };
 
-export function meta({}: Route.MetaArgs) {
-  return [{ title: "命令 | Diplomacy MOE" }];
+export function meta({ matches }: Route.MetaArgs) {
+  return [{ title: gamePageTitle(matches, "命令") }];
 }
 
 const ORDER_PHASES: OrderPhaseKind[] = ["main", "retreat", "adjustment"];

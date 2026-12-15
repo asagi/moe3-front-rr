@@ -76,6 +76,7 @@ import {
 import { useMessageStream } from "~/lib/use-message-stream";
 import { useStickyHeight } from "~/lib/use-sticky-height";
 import type { GameRouteHandle, loader as gameLoader } from "./games.$gameUuid";
+import { gamePageTitle } from "~/lib/site";
 import type { Route } from "./+types/games.$gameUuid.chat.$channelId";
 
 export const handle: GameRouteHandle = {
@@ -83,9 +84,9 @@ export const handle: GameRouteHandle = {
   seasonal: "chat",
 };
 
-export function meta({ loaderData }: Route.MetaArgs) {
+export function meta({ loaderData, matches }: Route.MetaArgs) {
   return [
-    { title: `${loaderData?.channelName ?? "チャット"} | Diplomacy MOE` },
+    { title: gamePageTitle(matches, loaderData?.channelName ?? "チャット") },
   ];
 }
 

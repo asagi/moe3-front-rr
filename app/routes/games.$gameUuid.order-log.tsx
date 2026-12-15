@@ -6,12 +6,13 @@ import { requireGame } from "~/lib/game.server";
 import { meContext } from "~/lib/me.server";
 import type { OrderSubmission } from "~/lib/order-log";
 import type { GameRouteHandle } from "./games.$gameUuid";
+import { gamePageTitle } from "~/lib/site";
 import type { Route } from "./+types/games.$gameUuid.order-log";
 
 export const handle: GameRouteHandle = { gameTitle: "確定ログ" };
 
-export function meta({}: Route.MetaArgs) {
-  return [{ title: "確定ログ | Diplomacy MOE" }];
+export function meta({ matches }: Route.MetaArgs) {
+  return [{ title: gamePageTitle(matches, "確定ログ") }];
 }
 
 /** シーズンの選択で「すべて」を表す値 */

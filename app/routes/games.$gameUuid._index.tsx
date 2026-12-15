@@ -14,12 +14,13 @@ import { MAX_PLAYERS, POWERS, isRecruiting } from "~/lib/game";
 import { joinErrorMessage, requireGame } from "~/lib/game.server";
 import { meContext } from "~/lib/me.server";
 import type { GameRouteHandle } from "./games.$gameUuid";
+import { gamePageTitle } from "~/lib/site";
 import type { Route } from "./+types/games.$gameUuid._index";
 
 export const handle: GameRouteHandle = { gameTitle: "卓情報" };
 
-export function meta({}: Route.MetaArgs) {
-  return [{ title: "卓情報 | Diplomacy MOE" }];
+export function meta({ matches }: Route.MetaArgs) {
+  return [{ title: gamePageTitle(matches, "卓情報") }];
 }
 
 /** 卓の詳細はレイアウトのミドルウェアで取得済み */

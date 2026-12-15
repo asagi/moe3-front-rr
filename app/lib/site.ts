@@ -31,3 +31,22 @@ export const shareCardMeta = ({
   { property: "og:locale", content: "ja_JP" },
   { name: "twitter:card", content: "summary_large_image" },
 ];
+
+/** 卓のルート（routes/games.$gameUuid）の id。卓の下のページの meta で、卓番号を取るのに使う */
+const GAME_ROUTE_ID = "routes/games.$gameUuid";
+
+/**
+ * 卓の下のページのタイトル（例: "#001 卓情報 | Diplomacy MOE"）。
+ * タブがいくつも並んでも見分けられるよう、卓番号を先頭に出す（採番前の卓は付けない）
+ * @param matches meta の引数の matches
+ * @param name ページの名前（"卓情報" など）
+ */
+export const gamePageTitle = (
+  matches: ReadonlyArray<{ id: string; loaderData?: unknown } | undefined>,
+  name: string,
+) => {
+  const data = matches.find((m) => m?.id === GAME_ROUTE_ID)?.loaderData as
+    { numberLabel?: string | null } | undefined;
+  const numberLabel = data?.numberLabel;
+  return `${numberLabel ? `${numberLabel} ` : ""}${name} | ${SITE_NAME}`;
+};
