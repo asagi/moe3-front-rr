@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { listSeasonLabel, listStatusOf, ownerPhaseOf } from "~/lib/game";
+import { listSeasonOf, listStatusOf, ownerPhaseOf } from "~/lib/game";
 
 describe("ownerPhaseOf", () => {
   it("募集中と開始待ちは開戦前夜として変えられる", () => {
@@ -49,47 +49,47 @@ describe("listStatusOf", () => {
   });
 });
 
-describe("listSeasonLabel", () => {
+describe("listSeasonOf", () => {
   it("感想戦中は「感想戦」", () => {
     expect(
-      listSeasonLabel({
+      listSeasonOf({
         status: "solo",
         season: null,
         final_season: "1905 年秋",
       }),
-    ).toBe("感想戦");
+    ).toEqual({ term: "シーズン", value: "感想戦" });
     expect(
-      listSeasonLabel({ status: "draw", season: null, final_season: null }),
-    ).toBe("感想戦");
+      listSeasonOf({ status: "draw", season: null, final_season: null }),
+    ).toEqual({ term: "シーズン", value: "感想戦" });
   });
 
   it("クローズした卓は最終シーズン", () => {
     expect(
-      listSeasonLabel({
+      listSeasonOf({
         status: "closed",
         season: null,
         final_season: "1905 年秋",
       }),
-    ).toBe("最終シーズン 1905 年秋");
+    ).toEqual({ term: "最終シーズン", value: "1905 年秋" });
     expect(
-      listSeasonLabel({ status: "closed", season: null, final_season: null }),
-    ).toBe("—");
+      listSeasonOf({ status: "closed", season: null, final_season: null }),
+    ).toEqual({ term: "最終シーズン", value: "—" });
   });
 
   it("それ以外は現在のシーズン（開始前は「開始前」）", () => {
     expect(
-      listSeasonLabel({
+      listSeasonOf({
         status: "in_progress",
         season: "1901 年春",
         final_season: null,
       }),
-    ).toBe("1901 年春");
+    ).toEqual({ term: "シーズン", value: "1901 年春" });
     expect(
-      listSeasonLabel({
+      listSeasonOf({
         status: "preparing",
         season: null,
         final_season: null,
       }),
-    ).toBe("開始前");
+    ).toEqual({ term: "シーズン", value: "開始前" });
   });
 });

@@ -177,7 +177,7 @@ export const Closed: Story = {
     // クローズした卓は勝敗のまま・最終シーズン・次回更新なし
     const closed = canvas.getByRole("link", { name: /第 29 卓/ });
     await expect(closed).toHaveTextContent("引き分け");
-    await expect(closed).toHaveTextContent("最終シーズン 1905 年春");
+    await expect(closed).toHaveTextContent("最終シーズン1905 年春");
     await expect(closed).not.toHaveTextContent("次回更新");
     await expect(canvas.queryByText("クローズ")).not.toBeInTheDocument();
   },

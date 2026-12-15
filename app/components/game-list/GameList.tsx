@@ -12,7 +12,7 @@ import {
   gameTitle,
   isEnded,
   isRecruiting,
-  listSeasonLabel,
+  listSeasonOf,
   listStatusOf,
 } from "~/lib/game";
 import styles from "./GameList.module.css";
@@ -48,55 +48,58 @@ export const GameList = ({ games, emptyMessage }: GameListProps) => {
 
   return (
     <ul className={styles.list}>
-      {games.map((game) => (
-        <li key={game.game_uuid}>
-          {/* 卓の状態に合わせたページ（卓情報・チャット・命令）に、入口のルートから移る */}
-          <Link
-            to={`/games/${game.game_uuid}/enter`}
-            className={
-              pendingUuid === game.game_uuid
-                ? `${styles.item} ${styles.pending}`
-                : styles.item
-            }
-            onClick={() => setPendingUuid(game.game_uuid)}
-          >
-            <div className={styles.head}>
-              <span className={styles.title}>
-                <GameTitle game={game} />
-                {game.is_private && <LockIcon />}
-              </span>
-              <StatusBadge status={listStatusOf(game)} />
-            </div>
-            <dl className={styles.meta}>
-              <div>
-                <dt>シーズン</dt>
-                <dd>{listSeasonLabel(game)}</dd>
+      {games.map((game) => {
+        const season = listSeasonOf(game);
+        return (
+          <li key={game.game_uuid}>
+            {/* 卓の状態に合わせたページ（卓情報・チャット・命令）に、入口のルートから移る */}
+            <Link
+              to={`/games/${game.game_uuid}/enter`}
+              className={
+                pendingUuid === game.game_uuid
+                  ? `${styles.item} ${styles.pending}`
+                  : styles.item
+              }
+              onClick={() => setPendingUuid(game.game_uuid)}
+            >
+              <div className={styles.head}>
+                <span className={styles.title}>
+                  <GameTitle game={game} />
+                  {game.is_private && <LockIcon />}
+                </span>
+                <StatusBadge status={listStatusOf(game)} />
               </div>
-              {/* 終わった卓（クローズ・中止）には次回更新がない */}
-              {!isEnded(game) && (
+              <dl className={styles.meta}>
                 <div>
-                  <dt>次回更新</dt>
-                  <dd>{game.next_update_at ?? "未定"}</dd>
+                  <dt>{season.term}</dt>
+                  <dd>{season.value}</dd>
                 </div>
-              )}
-              {/* 参加者数は募集中だけ出す（開戦前夜以降は 7 人そろっているので自明） */}
-              {isRecruiting(game) && (
-                <div>
-                  <dt>参加</dt>
-                  <dd>
-                    {game.player_count} / {MAX_PLAYERS} 人
-                  </dd>
-                </div>
-              )}
-            </dl>
-            <ul className={styles.tags} aria-label="レギュレーション">
-              <li>{FACE_TYPE_LABELS[game.regulation.face_type]}</li>
-              <li>{DURATION_TYPE_LABELS[game.regulation.duration_type]}</li>
-              <li>{PROGRESS_MODE_LABELS[game.regulation.progress_mode]}</li>
-            </ul>
-          </Link>
-        </li>
-      ))}
+                {/* 終わった卓（クローズ・中止）には次回更新がない */}
+                {!isEnded(game) && (
+                  <div>
+                    <dt>次回更新</dt>
+                    <dd>{game.next_update_at ?? "未定"}</dd>
+                  </div>
+                )}
+                {/* 参加者数は募集中だけ出す（開戦前夜以降は 7 人そろっているので自明） */}
+                {isRecruiting(game) && (
+                  <div>
+                    <dt>参加</dt>
+                    <dd>
+                      {game.player_count} / {MAX_PLAYERS} 人
+                    </dd>
+                  </div>
+                )}
+              </dl>
+              <ul className={styles.tags} aria-label="レギュレーション">
+                <li>{FACE_TYPE_LABELS[game.regulation.face_type]}</li>
+                <li>{DURATION_TYPE_LABELS[game.regulation.duration_type]}</li>
+                <li>{PROGRESS_MODE_LABELS[game.regulation.progress_mode]}</li>
+              </ul>
+            </Link>
+          </li>
+        );
+      })}
     </ul>
   );
 };

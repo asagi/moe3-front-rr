@@ -51,23 +51,21 @@ export const listStatusOf = (
   game.status === "closed" && game.result != null ? game.result : game.status;
 
 /**
- * 卓一覧の「シーズン」欄。
- * 感想戦中は「感想戦」、クローズした卓は「最終シーズン 1905 年秋」のように最後に遊んだシーズン
+ * 卓一覧の「シーズン」欄（見出しと中身）。
+ * 感想戦中は「シーズン：感想戦」、クローズした卓は「最終シーズン：1905 年秋」（最後に遊んだシーズン）
  */
-export const listSeasonLabel = (
+export const listSeasonOf = (
   game: Pick<GameSummary, "status" | "season" | "final_season">,
-) => {
+): { term: string; value: string } => {
   switch (game.status) {
     case "solo":
     case "draw":
     case "finished":
-      return "感想戦";
+      return { term: "シーズン", value: "感想戦" };
     case "closed":
-      return game.final_season != null
-        ? `最終シーズン ${game.final_season}`
-        : "—";
+      return { term: "最終シーズン", value: game.final_season ?? "—" };
     default:
-      return game.season ?? "開始前";
+      return { term: "シーズン", value: game.season ?? "開始前" };
   }
 };
 
