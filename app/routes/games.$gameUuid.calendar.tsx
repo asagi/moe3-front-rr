@@ -1,6 +1,7 @@
 import { useRouteLoaderData } from "react-router";
 import { SeasonCalendar } from "~/components/calendar/SeasonCalendar";
 import { chatPath } from "~/lib/chat";
+import { isEnded } from "~/lib/game";
 import { requireGame, resolveSeason } from "~/lib/game.server";
 import type { GameRouteHandle, loader as gameLoader } from "./games.$gameUuid";
 import type { Route } from "./+types/games.$gameUuid.calendar";
@@ -17,6 +18,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     gameUuid: game.game_uuid,
     seasons: game.seasons,
     phaseKind: game.phase_kind,
+    ended: isEnded(game),
     selected: resolveSeason(request, game),
   };
 }
@@ -27,7 +29,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
  * 過去のシーズンはログビューアー）
  */
 export default function GameCalendar({ loaderData }: Route.ComponentProps) {
-  const { gameUuid, seasons, phaseKind, selected } = loaderData;
+  const { gameUuid, seasons, phaseKind, ended, selected } = loaderData;
   const latest = seasons.at(-1);
   const latestChatPath = useRouteLoaderData<typeof gameLoader>(
     "routes/games.$gameUuid",
@@ -47,6 +49,7 @@ export default function GameCalendar({ loaderData }: Route.ComponentProps) {
             seasons={seasons}
             selected={selected}
             phaseKind={phaseKind}
+            ended={ended}
             hrefFor={(season) =>
               season === latest
                 ? (latestChatPath ?? chatPath(gameUuid, null))

@@ -14,7 +14,9 @@ const meta = {
   component: SeasonCalendar,
   tags: ["autodocs"],
   parameters: { layout: "padded" },
-  decorators: [(Story) => createElement(MemoryRouter, null, createElement(Story))],
+  decorators: [
+    (Story) => createElement(MemoryRouter, null, createElement(Story)),
+  ],
   args: {
     seasons: SEASONS,
     selected: "1902s",
@@ -31,15 +33,16 @@ type Story = StoryObj<typeof meta>;
 export const InProgress: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole("link", { name: "開戦前夜" })).toHaveAttribute(
-      "href",
-      `${CHAT}?season=ready`,
-    );
+    await expect(
+      canvas.getByRole("link", { name: "開戦前夜" }),
+    ).toHaveAttribute("href", `${CHAT}?season=ready`);
     const latest = canvas.getByRole("link", { name: "1902 年春（現在）" });
     await expect(latest).toHaveAttribute("href", CHAT);
     await expect(latest).toHaveAttribute("aria-current", "page");
     // まだ来ていない 1902 年秋はリンクにしない
-    await expect(canvas.queryByRole("link", { name: /1902 年秋/ })).not.toBeInTheDocument();
+    await expect(
+      canvas.queryByRole("link", { name: /1902 年秋/ }),
+    ).not.toBeInTheDocument();
   },
 };
 
@@ -48,7 +51,9 @@ export const PastSelectedRetreat: Story = {
   args: { selected: "1901s", phaseKind: "retreat" },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole("link", { name: "1901 年春" })).toHaveAttribute("aria-current", "page");
+    await expect(
+      canvas.getByRole("link", { name: "1901 年春" }),
+    ).toHaveAttribute("aria-current", "page");
     await expect(canvas.getByText("現在・撤退フェイズ")).toBeInTheDocument();
   },
 };
@@ -60,6 +65,24 @@ export const Finished: Story = {
     selected: "debrief",
     phaseKind: "debrief",
     hrefFor: (season: string) => `${CHAT}?season=${season}`,
+  },
+};
+
+/** クローズした卓（「現在」の印を付けない） */
+export const Closed: Story = {
+  args: {
+    seasons: [...SEASONS, "1902f", "debrief"],
+    selected: "ready",
+    phaseKind: "debrief",
+    ended: true,
+    hrefFor: (season: string) => `${CHAT}?season=${season}`,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByRole("link", { name: "感想戦" }),
+    ).toBeInTheDocument();
+    await expect(canvas.queryByText("現在")).not.toBeInTheDocument();
   },
 };
 

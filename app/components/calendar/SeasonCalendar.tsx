@@ -9,6 +9,8 @@ export interface SeasonCalendarProps {
   selected: string | null;
   /** 最新のシーズンのフェイズ（撤退・調整なら「現在」に添える） */
   phaseKind: PhaseKind;
+  /** 終わった卓（クローズ・中止）か。終わった卓には「現在」の印を付けない */
+  ended?: boolean;
   /** シーズンを選んだときのリンク先 */
   hrefFor: (season: string) => string;
 }
@@ -40,13 +42,20 @@ const toYearRows = (seasons: string[]) => {
  * シーズンのカレンダー。開戦前夜・年ごとの春と秋・感想戦を、上から古い順に並べる。
  * まだ来ていないシーズンは空欄にする
  */
-export const SeasonCalendar = ({ seasons, selected, phaseKind, hrefFor }: SeasonCalendarProps) => {
-  const latest = seasons.at(-1) ?? null;
+export const SeasonCalendar = ({
+  seasons,
+  selected,
+  phaseKind,
+  ended = false,
+  hrefFor,
+}: SeasonCalendarProps) => {
+  const latest = ended ? null : (seasons.at(-1) ?? null);
   const rows = toYearRows(seasons);
   const subPhase = chatClosedPhaseLabel(phaseKind);
 
   const cell = (season: string | null, label: string, wide = false) => {
-    if (season == null) return <span className={styles.empty} aria-hidden="true" />;
+    if (season == null)
+      return <span className={styles.empty} aria-hidden="true" />;
     const isLatest = season === latest;
     return (
       <Link
@@ -56,14 +65,20 @@ export const SeasonCalendar = ({ seasons, selected, phaseKind, hrefFor }: Season
         aria-label={`${label}${isLatest ? "（現在）" : ""}`}
       >
         <span>{label.replace(/^\d{4} 年/, "")}</span>
-        {isLatest && <span className={styles.now}>{subPhase ? `現在・${subPhase}` : "現在"}</span>}
+        {isLatest && (
+          <span className={styles.now}>
+            {subPhase ? `現在・${subPhase}` : "現在"}
+          </span>
+        )}
       </Link>
     );
   };
 
   return (
     <nav className={styles.calendar} aria-label="シーズン">
-      {seasons.includes("ready") && <div className={styles.single}>{cell("ready", "開戦前夜", true)}</div>}
+      {seasons.includes("ready") && (
+        <div className={styles.single}>{cell("ready", "開戦前夜", true)}</div>
+      )}
       {rows.length > 0 && (
         <table className={styles.table}>
           <caption className="sr-only">年ごとの春と秋</caption>
@@ -80,7 +95,9 @@ export const SeasonCalendar = ({ seasons, selected, phaseKind, hrefFor }: Season
           </tbody>
         </table>
       )}
-      {seasons.includes("debrief") && <div className={styles.single}>{cell("debrief", "感想戦", true)}</div>}
+      {seasons.includes("debrief") && (
+        <div className={styles.single}>{cell("debrief", "感想戦", true)}</div>
+      )}
     </nav>
   );
 };

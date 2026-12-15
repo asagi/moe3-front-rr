@@ -10,7 +10,10 @@ import {
   PROGRESS_MODE_LABELS,
   displayName,
   gameTitle,
+  isEnded,
   isRecruiting,
+  listSeasonLabel,
+  listStatusOf,
 } from "~/lib/game";
 import styles from "./GameList.module.css";
 
@@ -62,17 +65,20 @@ export const GameList = ({ games, emptyMessage }: GameListProps) => {
                 <GameTitle game={game} />
                 {game.is_private && <LockIcon />}
               </span>
-              <StatusBadge status={game.status} />
+              <StatusBadge status={listStatusOf(game)} />
             </div>
             <dl className={styles.meta}>
               <div>
                 <dt>シーズン</dt>
-                <dd>{game.season ?? "開始前"}</dd>
+                <dd>{listSeasonLabel(game)}</dd>
               </div>
-              <div>
-                <dt>次回更新</dt>
-                <dd>{game.next_update_at ?? "未定"}</dd>
-              </div>
+              {/* 終わった卓（クローズ・中止）には次回更新がない */}
+              {!isEnded(game) && (
+                <div>
+                  <dt>次回更新</dt>
+                  <dd>{game.next_update_at ?? "未定"}</dd>
+                </div>
+              )}
               {/* 参加者数は募集中だけ出す（開戦前夜以降は 7 人そろっているので自明） */}
               {isRecruiting(game) && (
                 <div>

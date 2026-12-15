@@ -22,6 +22,8 @@ const game = (overrides: Partial<GameSummary>): GameSummary => ({
   is_owner: false,
   is_private: false,
   owner: { username: "asagi", global_name: "あさぎ" },
+  result: null,
+  final_season: null,
   ...overrides,
 });
 
@@ -131,6 +133,53 @@ export const Recruiting: Story = {
     await expect(
       canvas.getByRole("link", { name: /番号未定/ }),
     ).toHaveAttribute("href", "/games/c/enter");
+  },
+};
+
+/** 終了した卓（感想戦中・クローズ済み） */
+export const Closed: Story = {
+  args: {
+    games: [
+      game({
+        game_uuid: "a",
+        game_number: 30,
+        status: "solo",
+        season: null,
+        result: "solo",
+        final_season: "1907 年秋",
+      }),
+      game({
+        game_uuid: "b",
+        game_number: 29,
+        status: "closed",
+        season: null,
+        next_update_at: null,
+        result: "draw",
+        final_season: "1905 年春",
+      }),
+      game({
+        game_uuid: "c",
+        game_number: 28,
+        status: "closed",
+        season: null,
+        next_update_at: null,
+        result: "solo",
+        final_season: "1910 年秋",
+      }),
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    // 感想戦中のシーズンは「感想戦」、次回更新あり
+    const debrief = canvas.getByRole("link", { name: /第 30 卓/ });
+    await expect(debrief).toHaveTextContent("感想戦");
+    await expect(debrief).toHaveTextContent("次回更新");
+    // クローズした卓は勝敗のまま・最終シーズン・次回更新なし
+    const closed = canvas.getByRole("link", { name: /第 29 卓/ });
+    await expect(closed).toHaveTextContent("引き分け");
+    await expect(closed).toHaveTextContent("最終シーズン 1905 年春");
+    await expect(closed).not.toHaveTextContent("次回更新");
+    await expect(canvas.queryByText("クローズ")).not.toBeInTheDocument();
   },
 };
 

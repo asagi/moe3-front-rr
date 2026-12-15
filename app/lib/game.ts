@@ -33,7 +33,43 @@ export interface GameSummary {
   is_private: boolean;
   /** 卓主のプロフィール（数値 ID とアバターは返らない）。卓主が見つからない場合は null */
   owner: Pick<GamePlayerUser, "username" | "global_name"> | null;
+  /**
+   * 勝敗（感想戦中・クローズ済みの卓）。それ以外は null。
+   * クローズすると status は closed になるので、勝敗はこちらで見る
+   */
+  result: "solo" | "draw" | null;
+  /** 最後に遊んだシーズン（感想戦の直前。例: "1905 年秋"）。感想戦中・クローズ済みの卓だけ。それ以外は null */
+  final_season: string | null;
 }
+
+/**
+ * 卓一覧に出すステータス。クローズした卓も、感想戦中と同じく勝敗（単独勝利・引き分け）を出す
+ */
+export const listStatusOf = (
+  game: Pick<GameSummary, "status" | "result">,
+): GameStatus =>
+  game.status === "closed" && game.result != null ? game.result : game.status;
+
+/**
+ * 卓一覧の「シーズン」欄。
+ * 感想戦中は「感想戦」、クローズした卓は「最終シーズン 1905 年秋」のように最後に遊んだシーズン
+ */
+export const listSeasonLabel = (
+  game: Pick<GameSummary, "status" | "season" | "final_season">,
+) => {
+  switch (game.status) {
+    case "solo":
+    case "draw":
+    case "finished":
+      return "感想戦";
+    case "closed":
+      return game.final_season != null
+        ? `最終シーズン ${game.final_season}`
+        : "—";
+    default:
+      return game.season ?? "開始前";
+  }
+};
 
 /** 1 卓あたりの最大人数 */
 export const MAX_PLAYERS = 7;
