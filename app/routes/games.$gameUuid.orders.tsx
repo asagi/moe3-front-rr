@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -43,6 +44,7 @@ import {
   locationLabel,
   orderSystemMessage,
 } from "~/lib/orders";
+import { draftArrowOrders } from "~/lib/result-map";
 import { useMessageStream } from "~/lib/use-message-stream";
 import type { GameRouteHandle } from "./games.$gameUuid";
 import { gamePageTitle } from "~/lib/site";
@@ -280,6 +282,13 @@ export default function GameOrders({ loaderData }: Route.ComponentProps) {
 
   const showForm = orders != null && orders.needs_action;
 
+  // 編集中の命令を地図に矢印で描く（確定前でも、選んだ時点で描き直す）
+  const [draft, setDraft] = useState<OrderInput[]>([]);
+  const draftArrows = useMemo(
+    () => (showForm ? draftArrowOrders(draft, board.units) : undefined),
+    [showForm, draft, board.units],
+  );
+
   // 地図で押した地域の情報カードに、命令を出せる自国ユニットがいれば「命令を変更」を出す。
   // 押すとカードを閉じ、そのユニットの命令フォームを開いてそこまで画面を動かす
   const [openLocation, setOpenLocation] = useState<string | null>(null);
@@ -327,6 +336,7 @@ export default function GameOrders({ loaderData }: Route.ComponentProps) {
         units={loaderData.mapUnits}
         territories={board.territories}
         result={result}
+        draftOrders={draftArrows}
         renderActions={mapActions}
       />
 
@@ -347,6 +357,7 @@ export default function GameOrders({ loaderData }: Route.ComponentProps) {
           error={error}
           onSubmit={submit}
           onDirtyChange={onDirtyChange}
+          onDraftChange={setDraft}
           openLocation={openLocation}
           onOpenChange={setOpenLocation}
         />

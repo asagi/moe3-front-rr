@@ -1,5 +1,6 @@
 import { type BoardUnit, baseCode } from "~/lib/board";
 import {
+  type OrderInput,
   type ResultOrder,
   type SeasonResult,
   displayStatus,
@@ -130,4 +131,65 @@ export const withResultMarks = <U extends BoardUnit>(
     })),
     ...disbandedInAdjustment(result).map((u) => ({ ...u, disbanded: true as const })),
   ];
+};
+
+/** 地図に描く命令（faint なら薄く描く。省略時は、失敗した命令を薄く描く） */
+export type ArrowOrder = ResultOrder & { faint?: boolean };
+
+/**
+ * 確定前の命令（命令画面で編集中のもの）から、地図に描く命令を作る。
+ * - 自国の命令は、成功したものと同じ濃さで描く（維持・解体は描かない）
+ * - 移動の支援・輸送の対象ユニットが、そのとおりに動く命令になっていなければ（他国のユニットか、
+ *   自国でも別の命令のとき）、支援・輸送が想定している動きを薄い矢印で描く。支援・輸送の線の先に、
+ *   それが指す動きがあるようにするため
+ * @param units 今の地図のユニット（対象ユニットの国・種類を引くため）
+ */
+export const draftArrowOrders = (
+  orders: OrderInput[],
+  units: BoardUnit[],
+): ArrowOrder[] => {
+  const own: ArrowOrder[] = orders.map((o) => ({
+    power: o.unit_power,
+    unit_kind: o.unit_kind,
+    location: o.location,
+    order_kind: o.order_kind,
+    status: "valid",
+    ...(o.dest && { dest: o.dest }),
+    ...(o.target_location && { target_location: o.target_location }),
+    ...(o.target_dest && { target_dest: o.target_dest }),
+    ...(o.via_convoy && { via_convoy: true }),
+  }));
+  const assumed = new Map<string, ArrowOrder>();
+  for (const o of orders) {
+    if (o.order_kind !== "support" && o.order_kind !== "convoy") continue;
+    if (!o.target_location || !o.target_dest) continue;
+    const target = baseCode(o.target_location);
+    const dest = baseCode(o.target_dest);
+    const matched = orders.some(
+      (t) =>
+        baseCode(t.location) === target &&
+        t.order_kind === "move" &&
+        t.dest != null &&
+        baseCode(t.dest) === dest,
+    );
+    if (matched) continue;
+    const unit = units.find((u) => baseCode(u.location) === target);
+    if (!unit) continue;
+    const key = `${target}>${dest}`;
+    const via = o.order_kind === "convoy";
+    const prev = assumed.get(key);
+    // 同じ動きを支援と輸送の両方が指していれば、海路（点線）で描く
+    if (prev && (prev.via_convoy || !via)) continue;
+    assumed.set(key, {
+      power: unit.power,
+      unit_kind: unit.kind,
+      location: unit.location,
+      order_kind: "move",
+      status: "valid",
+      dest: o.target_dest,
+      ...(via && { via_convoy: true }),
+      faint: true,
+    });
+  }
+  return [...own, ...assumed.values()];
 };

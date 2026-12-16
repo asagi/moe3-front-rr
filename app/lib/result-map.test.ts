@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { BoardUnit } from "~/lib/board";
-import type { ResultOrder, SeasonResult } from "~/lib/orders";
+import type { OrderInput, ResultOrder, SeasonResult } from "~/lib/orders";
 import {
   arrowOrdersOf,
   builtLocations,
   disbandedInAdjustment,
   dislodgerLocations,
+  draftArrowOrders,
 } from "~/lib/result-map";
 
 const order = (o: Partial<ResultOrder> & Pick<ResultOrder, "power" | "location" | "order_kind">): ResultOrder => ({
@@ -172,5 +173,60 @@ describe("builtLocations", () => {
       { status: "closed", orders: [order({ power: "f", location: "par", order_kind: "build", status: "invalid" })] },
     );
     expect(builtLocations(result, units).size).toBe(0);
+  });
+});
+
+describe("draftArrowOrders", () => {
+  const units: BoardUnit[] = [
+    { power: "f", kind: "a", location: "par" },
+    { power: "f", kind: "a", location: "mar" },
+    { power: "f", kind: "f", location: "eng" },
+    { power: "g", kind: "a", location: "mun" },
+    { power: "e", kind: "a", location: "lon" },
+  ];
+  const input = (o: Partial<OrderInput> & Pick<OrderInput, "location" | "order_kind">): OrderInput => ({
+    unit_power: "f",
+    unit_kind: "a",
+    ...o,
+  });
+
+  it("自国の命令は濃く、他国の動きを支援・輸送するときは、その動きを薄い矢印で足す", () => {
+    const arrows = draftArrowOrders(
+      [
+        input({ location: "par", order_kind: "support", target_location: "mun", target_dest: "bur" }),
+        input({ location: "mar", order_kind: "hold" }),
+        input({ location: "eng", unit_kind: "f", order_kind: "convoy", target_location: "lon", target_dest: "bre" }),
+      ],
+      units,
+    );
+    expect(arrows.filter((a) => a.faint)).toEqual([
+      expect.objectContaining({ power: "g", location: "mun", order_kind: "move", dest: "bur" }),
+      expect.objectContaining({ power: "e", location: "lon", order_kind: "move", dest: "bre", via_convoy: true }),
+    ]);
+    expect(arrows.filter((a) => !a.faint)).toHaveLength(3);
+  });
+
+  it("自国ユニットの支援は、対象がそのとおり動くなら足さず、違う命令なら薄く足す", () => {
+    const support = input({ location: "par", order_kind: "support", target_location: "mar", target_dest: "bur" });
+    const matched = draftArrowOrders(
+      [support, input({ location: "mar", order_kind: "move", dest: "bur" })],
+      units,
+    );
+    expect(matched.some((a) => a.faint)).toBe(false);
+    const mismatched = draftArrowOrders([support, input({ location: "mar", order_kind: "hold" })], units);
+    expect(mismatched.filter((a) => a.faint)).toEqual([
+      expect.objectContaining({ power: "f", location: "mar", dest: "bur" }),
+    ]);
+  });
+
+  it("維持の支援と、対象を選び終えていない支援には足さない", () => {
+    const arrows = draftArrowOrders(
+      [
+        input({ location: "par", order_kind: "support", target_location: "mun" }),
+        input({ location: "mar", order_kind: "support" }),
+      ],
+      units,
+    );
+    expect(arrows.some((a) => a.faint)).toBe(false);
   });
 });

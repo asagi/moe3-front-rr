@@ -1,7 +1,7 @@
 import { type ReactNode, useMemo, useState } from "react";
 import type { BoardTerritory, BoardUnit } from "~/lib/board";
 import type { SeasonResult } from "~/lib/orders";
-import { arrowOrdersOf, withResultMarks } from "~/lib/result-map";
+import { type ArrowOrder, arrowOrdersOf, withResultMarks } from "~/lib/result-map";
 import { BoardWithInfo } from "./BoardWithInfo";
 import { OrderArrowsOverlay } from "./OrderArrows";
 
@@ -16,6 +16,10 @@ export interface SeasonResultMapProps {
    * 調整フェイズの増設と同じ〇を付け、結果の印と一緒に「矢印」ボタンで消せる
    */
   addedLocations?: string[];
+  /**
+   * 命令画面で編集中の命令の矢印（確定前。結果の矢印に重ねて描き、「矢印」ボタンで一緒に消せる）
+   */
+  draftOrders?: ArrowOrder[];
   /** 地域の情報カードに並べる操作（命令画面の「命令を変更」など） */
   renderActions?: (code: string, close: () => void) => ReactNode;
 }
@@ -30,10 +34,14 @@ export const SeasonResultMap = ({
   territories,
   result,
   addedLocations,
+  draftOrders,
   renderActions,
 }: SeasonResultMapProps) => {
   const [visible, setVisible] = useState(true);
-  const arrowOrders = useMemo(() => arrowOrdersOf(result), [result]);
+  const arrowOrders = useMemo(
+    () => [...arrowOrdersOf(result), ...(draftOrders ?? [])],
+    [result, draftOrders],
+  );
   const mapUnits = useMemo(() => {
     const marked = withResultMarks(units, result, visible);
     if (!visible || !addedLocations?.length) return marked;

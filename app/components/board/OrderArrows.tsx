@@ -1,5 +1,6 @@
 import type { PowerCode } from "~/lib/game";
 import type { ResultOrder } from "~/lib/orders";
+import type { ArrowOrder } from "~/lib/result-map";
 import styles from "./OrderArrows.module.css";
 import { UNIT_CENTERS } from "./unitCenters";
 
@@ -54,9 +55,11 @@ const midpoint = (a: Point, b: Point): Point => [
   (a[1] + b[1]) / 2,
 ];
 
-/** 成功した命令か（失敗・カット・敗退などは薄く描く） */
-const succeeded = (order: ResultOrder) =>
-  order.status === "success" || order.status === "valid";
+/** 濃く描く命令か（失敗・カット・敗退など、faint を付けたものは薄く描く） */
+const succeeded = (order: ArrowOrder) =>
+  order.faint !== undefined
+    ? !order.faint
+    : order.status === "success" || order.status === "valid";
 
 /** 線（下に白い縁取りを敷いて、地図の上でも見えるようにする） */
 const Line = ({
@@ -280,8 +283,8 @@ const OrderShape = ({ order }: { order: ResultOrder }) => {
 };
 
 export interface OrderArrowsProps {
-  /** 描く命令（行軍と撤退の結果） */
-  orders: ResultOrder[];
+  /** 描く命令（行軍と撤退の結果と、命令画面で編集中の命令） */
+  orders: ArrowOrder[];
 }
 
 /**
@@ -291,9 +294,9 @@ export interface OrderArrowsProps {
 export const OrderArrows = ({ orders }: OrderArrowsProps) => {
   // 薄いもの（失敗）を先に、成功したものをあとに描いて、成功したものを上に重ねる。
   // 同じ濃さの中では、支援・輸送の線を先に、移動・撤退の矢印をあとに描く（矢印が線に隠れないように）
-  const isArrow = (o: ResultOrder) =>
+  const isArrow = (o: ArrowOrder) =>
     o.order_kind === "move" || o.order_kind === "retreat";
-  const rank = (o: ResultOrder) =>
+  const rank = (o: ArrowOrder) =>
     Number(succeeded(o)) * 2 + Number(isArrow(o));
   const sorted = [...orders].sort((a, b) => rank(a) - rank(b));
   return (
