@@ -1,10 +1,7 @@
-# 卓のページ（/games/:uuid/...）はチャットのログや参加者の名前が載るので巡回させない。
-# 卓一覧（/games）は /games/ に当たらないので巡回できる。
-# 終了した卓の一覧（/games/closed）は /games/ に当たるので、Allow で巡回を許す
-# （Google は一致がいちばん長い規則を使うので、Allow が Disallow より優先される）
+# 卓のページ（/games/:uuid/...）は巡回させる。進行中の卓のページは、
+# 検索結果に載せないよう X-Robots-Tag: noindex を返す（routes/games.$gameUuid.tsx）。
+# noindex はページを取得しないと読めないので、ここで Disallow にはしない
 User-agent: *
-Allow: /games/closed
-Disallow: /games/
 Disallow: /auth/
 Disallow: /api/
 Disallow: /admin-mode

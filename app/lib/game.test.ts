@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   commentError,
   commentLength,
+  isIndexableGame,
   listSeasonOf,
   listStatusOf,
   normalizeComment,
@@ -118,5 +119,24 @@ describe("募集情報のコメント", () => {
     expect(commentError("あ".repeat(501))).toBe(
       "コメントは 500 文字以内で入力してください",
     );
+  });
+});
+
+describe("isIndexableGame", () => {
+  it("感想戦中とクローズ済みの卓は検索結果に載せる", () => {
+    for (const status of ["finished", "solo", "draw", "closed"] as const) {
+      expect(isIndexableGame({ status })).toBe(true);
+    }
+  });
+
+  it("開始前・進行中・中止の卓は載せない", () => {
+    for (const status of [
+      "preparing",
+      "ready",
+      "in_progress",
+      "aborted",
+    ] as const) {
+      expect(isIndexableGame({ status })).toBe(false);
+    }
   });
 });

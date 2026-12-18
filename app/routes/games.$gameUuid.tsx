@@ -20,6 +20,7 @@ import {
   POWERS,
   chatClosedPhaseLabel,
   gameNumberLabel,
+  isIndexableGame,
   isOffGameSeason,
   isRecruiting,
   isWritableSeason,
@@ -52,15 +53,20 @@ export interface GameRouteHandle {
   seasonal?: SeasonPageKind;
 }
 
-/** 卓の詳細を 1 回だけ取得して、レイアウトと子ルートに渡す */
+/**
+ * 卓の詳細を 1 回だけ取得して、レイアウトと子ルートに渡す。
+ * 終了していない卓のページは、検索結果に載せないよう noindex を付ける
+ */
 export const middleware: Route.MiddlewareFunction[] = [
-  async ({ params, context }) => {
+  async ({ params, context }, next) => {
     const state = context.get(meContext);
     const ok = state.kind === "ok" ? state : null;
-    context.set(
-      gameContext,
-      await loadGameDetail(params.gameUuid, ok?.auth ?? null),
-    );
+    const game = await loadGameDetail(params.gameUuid, ok?.auth ?? null);
+    context.set(gameContext, game);
+    const res = await next();
+    if (game == null || !isIndexableGame(game))
+      res.headers.set("X-Robots-Tag", "noindex");
+    return res;
   },
 ];
 

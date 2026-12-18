@@ -281,6 +281,16 @@ export const isEnded = (game: Pick<GameDetail, "status">) =>
   game.status === "closed" || game.status === "aborted";
 
 /**
+ * 卓のページを検索結果に載せてよいか。終了した卓の一覧（/games/closed）に出る卓
+ * （感想戦中とクローズ済み）だけ載せる。進行中の卓と、どこからもリンクされない中止の卓は載せない
+ */
+export const isIndexableGame = (game: Pick<GameDetail, "status">) =>
+  game.status === "finished" ||
+  game.status === "solo" ||
+  game.status === "draw" ||
+  game.status === "closed";
+
+/**
  * 卓主が次回更新時刻を変えられるフェイズ（開戦前夜・メインフェイズ・感想戦）。変えられなければ null。
  * 開戦前夜は、募集中（期限を延ばして募集を続ける）と開始待ちの両方。
  * 撤退・調整フェイズは、直後のメインフェイズで直せるので変えられない
