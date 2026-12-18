@@ -20,6 +20,7 @@ import {
   type ChatComposerSender,
   MAX_MESSAGE_LENGTH,
 } from "~/components/chat/ChatComposer";
+import { chatDraftKey } from "~/lib/chat-draft";
 import { ChatLogToolbar } from "~/components/chat/ChatLogToolbar";
 import { ChatMessageList } from "~/components/chat/ChatMessageList";
 import { OpenPostConfirmDialog } from "~/components/chat/OpenPostConfirmDialog";
@@ -712,6 +713,13 @@ export default function GameChatChannel({ loaderData }: Route.ComponentProps) {
           <ChatComposer
             // チャンネルを移ったら書きかけを持ち越さない（密談の下書きをオープンに出さないため）
             key={channelId}
+            // 画面を移って戻ってきても書きかけが残るよう、チャンネルごとに覚えておく
+            draftKey={chatDraftKey({
+              gameUuid,
+              viewer: self.username,
+              senderKind: sender.kind,
+              channelId,
+            })}
             sender={sender}
             channelKind={loaderData.channelKind}
             disabledReason={

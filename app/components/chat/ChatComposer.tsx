@@ -1,6 +1,7 @@
-import { type ReactNode, useEffect, useId, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { AdminImage, PowerImage } from "~/components/power-image/PowerImage";
 import { UserAvatar } from "~/components/user-avatar/UserAvatar";
+import { clearChatDraft, loadChatDraft, saveChatDraft } from "~/lib/chat-draft";
 import { type GameRegulation, type PowerCode, POWER_LABELS } from "~/lib/game";
 import styles from "./Chat.module.css";
 
@@ -43,6 +44,11 @@ export interface ChatComposerProps {
    * 誤爆の防止は、送信前の確認ダイアログ（チャンネル画面）で行う
    */
   channelKind?: "open" | "group" | "personal";
+  /**
+   * 書きかけを覚えておくキー（chatDraftKey で作る）。指定すると、画面を移って戻ってきても
+   * 書きかけが入力欄に戻る（送信に成功したら消す）
+   */
+  draftKey?: string;
 }
 
 /** 発言の送信フォーム（画面下に固定して使う入力欄） */
@@ -56,10 +62,27 @@ export const ChatComposer = ({
   onDraftChange,
   notice,
   channelKind = "open",
+  draftKey,
 }: ChatComposerProps) => {
   const id = useId();
   const [text, setText] = useState("");
-  useEffect(() => setText(""), [resetKey]);
+  // 覚えている書きかけを戻す。サーバーの描画と食い違わないよう、表示してから戻す。
+  // 書き込めないとき（過去のシーズンを見ているときなど）は戻さない（覚えたままにしておく）
+  useEffect(() => {
+    if (draftKey && disabledReason == null) setText(loadChatDraft(draftKey));
+  }, [draftKey]);
+  const changeText = (next: string) => {
+    setText(next);
+    if (draftKey) saveChatDraft(draftKey, next);
+  };
+  // 送信に成功したら空にする（表示したときの resetKey では空にしない。戻した書きかけを消さないため）
+  const resetKeyRef = useRef(resetKey);
+  useEffect(() => {
+    if (resetKeyRef.current === resetKey) return;
+    resetKeyRef.current = resetKey;
+    setText("");
+    if (draftKey) clearChatDraft(draftKey);
+  }, [resetKey]);
   // 前後の空白・改行は送らない（吹き出しの下に空行が出るのを防ぐ）
   const trimmed = text.trim();
   const hasDraft = trimmed !== "";
@@ -101,7 +124,7 @@ export const ChatComposer = ({
           name="context"
           rows={1}
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => changeText(e.target.value)}
           onKeyDown={(e) => {
             // 改行は Enter、送信は Ctrl / ⌘ + Enter
             if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
