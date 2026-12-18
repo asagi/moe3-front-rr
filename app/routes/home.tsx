@@ -89,7 +89,13 @@ export function HomeView({ ad }: { ad: AdUnitIds | null }) {
       {/* 参加方法とローカルルール（ディプロマシーのルール自体は知っている人向け） */}
       <JoinGuide />
       <LocalRules />
-      <p className="pb-4 text-center text-xs">
+      <p className="flex justify-center gap-4 pb-4 text-xs">
+        <Link
+          to="/guide"
+          className="text-gray-500 underline underline-offset-2 hover:text-brand"
+        >
+          操作方法
+        </Link>
         <Link
           to="/privacy"
           className="text-gray-500 underline underline-offset-2 hover:text-brand"

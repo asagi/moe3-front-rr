@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Link } from "react-router";
 
 /**
  * トップページの案内（参加方法とローカルルール）。
@@ -18,6 +19,13 @@ export const JoinGuide = () => (
     </ol>
     <p className="mt-5 rounded-lg bg-brand/8 px-4 py-3">
       卓は自分で立てることもできます。マイページの「新しく募集する」から、進行モード・メインフェイズの長さ・開始日時を選んで募集してください。
+    </p>
+    <p className="mt-4 text-center">
+      画面ごとの使い方は
+      <Link to="/guide" className="font-semibold text-brand underline underline-offset-2">
+        操作方法
+      </Link>
+      をご覧ください。
     </p>
   </GuideCard>
 );
@@ -134,8 +142,8 @@ const PHASE_LENGTH_ROWS = [
   ["感想戦", "24 時間", "24 時間"],
 ] as const;
 
-/** 案内の白い枠（Greeting と同じ見た目） */
-const GuideCard = ({
+/** 案内の白い枠（Greeting と同じ見た目）。操作方法のページでも使う */
+export const GuideCard = ({
   id,
   title,
   children,
@@ -156,8 +164,8 @@ const GuideCard = ({
   </section>
 );
 
-/** ローカルルールの小見出しと箇条書き */
-const Topic = ({
+/** ローカルルールの小見出しと箇条書き。操作方法のページでも使う */
+export const Topic = ({
   title,
   before,
   children,
@@ -178,8 +186,8 @@ const Topic = ({
   </div>
 );
 
-/** 参加方法の 1 ステップ（番号はサイトの色の丸） */
-const Step = ({ n, children }: { n: number; children: ReactNode }) => (
+/** 参加方法の 1 ステップ（番号はサイトの色の丸）。操作方法のページでも使う */
+export const Step = ({ n, children }: { n: number; children: ReactNode }) => (
   <li className="flex items-start gap-3">
     <span
       aria-hidden="true"
