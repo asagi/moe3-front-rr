@@ -55,7 +55,7 @@ export const GameInfoView = ({
       )}
 
       <GameComment
-        comment={game.comment ?? null}
+        comment={game.comment}
         editable={game.is_owner}
         submitting={commentSubmitting}
         error={commentError}

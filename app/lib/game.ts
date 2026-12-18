@@ -207,11 +207,8 @@ export interface GameDetail {
   is_joined: boolean;
   /** 卓主が和平終了（講和）を宣言しているか（卓主の無政府化で自動的に立った場合も true） */
   draw_proposal: boolean;
-  /**
-   * 卓主が書く募集情報のコメント（改行あり、最大 GAME_COMMENT_MAX_LENGTH 文字）。未記入は null。
-   * サーバーが対応するまでは来ないので省略可にしている
-   */
-  comment?: string | null;
+  /** 卓主が書く募集情報のコメント（改行あり、最大 GAME_COMMENT_MAX_LENGTH 文字）。未記入は null */
+  comment: string | null;
 }
 
 /** 募集情報のコメントの上限（文字数） */
