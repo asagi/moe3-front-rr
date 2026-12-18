@@ -5,11 +5,18 @@ import type { Route } from "./+types/privacy";
 
 const TITLE = `プライバシーポリシー | ${SITE_NAME}`;
 
+const DESCRIPTION = `${SITE_NAME} での利用者の情報の取り扱い（Cookie、アクセス解析、広告の配信）`;
+
 export function meta({}: Route.MetaArgs) {
   return [
     { title: TITLE },
+    { name: "description", content: DESCRIPTION },
     // X・Discord などにリンクを貼ったときのカード
-    ...shareCardMeta({ title: TITLE, path: "/privacy" }),
+    ...shareCardMeta({
+      title: TITLE,
+      description: DESCRIPTION,
+      path: "/privacy",
+    }),
   ];
 }
 

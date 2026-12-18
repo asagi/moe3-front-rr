@@ -5,12 +5,16 @@ import { meContext } from "~/lib/me.server";
 import { shareCardMeta } from "~/lib/site";
 import type { Route } from "./+types/games.closed";
 
+const DESCRIPTION = "Diplomacy MOE で終了した卓と、その結果の一覧";
+
 export function meta({}: Route.MetaArgs) {
   return [
     { title: "終了した卓 | Diplomacy MOE" },
+    { name: "description", content: DESCRIPTION },
     // X・Discord などにリンクを貼ったときのカード
     ...shareCardMeta({
       title: "終了した卓 | Diplomacy MOE",
+      description: DESCRIPTION,
       path: "/games/closed",
     }),
   ];

@@ -72,7 +72,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const gaMeasurementId =
     useRouteLoaderData<typeof loader>("root")?.gaMeasurementId;
   return (
-    <html lang="ja_JP">
+    <html lang="ja">
       <head>
         <meta charSet="utf-8" />
         <meta

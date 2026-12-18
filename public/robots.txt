@@ -1,9 +1,14 @@
 # 卓のページ（/games/:uuid/...）はチャットのログや参加者の名前が載るので巡回させない。
-# 卓一覧（/games）は /games/ に当たらないので巡回できる
+# 卓一覧（/games）は /games/ に当たらないので巡回できる。
+# 終了した卓の一覧（/games/closed）は /games/ に当たるので、Allow で巡回を許す
+# （Google は一致がいちばん長い規則を使うので、Allow が Disallow より優先される）
 User-agent: *
+Allow: /games/closed
 Disallow: /games/
 Disallow: /auth/
 Disallow: /api/
 Disallow: /admin-mode
 Disallow: /admin-impersonate
 Disallow: /mypage
+
+Sitemap: https://diplomacy.moe/sitemap.xml

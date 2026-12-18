@@ -6,11 +6,18 @@ import { meContext } from "~/lib/me.server";
 import { shareCardMeta } from "~/lib/site";
 import type { Route } from "./+types/games";
 
+const DESCRIPTION = "Diplomacy MOE で参加者を募集中の卓と、進行中の卓の一覧";
+
 export function meta({}: Route.MetaArgs) {
   return [
     { title: "稼働中の卓 | Diplomacy MOE" },
+    { name: "description", content: DESCRIPTION },
     // X・Discord などにリンクを貼ったときのカード
-    ...shareCardMeta({ title: "稼働中の卓 | Diplomacy MOE", path: "/games" }),
+    ...shareCardMeta({
+      title: "稼働中の卓 | Diplomacy MOE",
+      description: DESCRIPTION,
+      path: "/games",
+    }),
   ];
 }
 
