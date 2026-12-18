@@ -9,7 +9,7 @@ import styles from "./GameInfo.module.css";
 export interface GameCommentProps {
   /** 今のコメント。未記入は null */
   comment: string | null;
-  /** 書き換えられるか（卓主だけ） */
+  /** 書き換えられるか（卓主と管理者モード中の管理者） */
   editable?: boolean;
   /** 保存中か（ボタンを無効にする） */
   submitting?: boolean;

@@ -48,7 +48,7 @@ export function meta({ matches }: Route.MetaArgs) {
   return [{ title: gamePageTitle(matches, "卓の管理") }];
 }
 
-/** 卓主と管理者モード中の管理者以外は開けないので、卓情報へ戻す */
+/** 卓主と管理者モード中の管理者（管理人の視点）以外は開けないので、卓情報へ戻す */
 const requireMaintainer = async (
   request: Request,
   params: Route.LoaderArgs["params"],
@@ -67,13 +67,14 @@ const loadBoard = async (gameUuid: string, context: Route.LoaderArgs["context"])
 };
 
 /**
- * 卓主の操作（次回更新時刻・和平終了・進行モード）。使えるのは卓主だけ（管理者は使えない）。
+ * 卓主の操作（次回更新時刻・和平終了・進行モード）。使えるのは卓主と管理者モード中の管理者（管理人の視点）。
  * 次回更新時刻は開戦前夜とメインフェイズと感想戦（卓を閉じる時刻）、和平終了と進行モードはメインフェイズだけ。
- * 視点変更中は、切り替え先が卓主なら使える（is_owner も切り替え先の値が返る）
+ * 視点変更中は、切り替え先が卓主なら使える（is_owner も切り替え先の値が返る）。
+ * このページは canMaintainGame で絞ってあるので、ここではフェイズだけを見る
  */
 const ownerControlsOf = (game: GameDetail) => {
   const phase = ownerPhaseOf(game);
-  if (!game.is_owner || phase == null) return null;
+  if (phase == null) return null;
   return {
     season: phase === "debrief" ? "debrief" : (game.seasons.at(-1) ?? "ready"),
     phase,
@@ -158,7 +159,7 @@ const handleOwnerAction = async (game: GameDetail, auth: ApiAuth, form: FormData
   const owner = ownerControlsOf(game);
   if (!owner) {
     return data<EditResult>(
-      { error: "この操作は、卓主が開戦前夜・メインフェイズ・感想戦にだけ使えます。" },
+      { error: "この操作は、開戦前夜・メインフェイズ・感想戦にだけ使えます。" },
       { status: 403 },
     );
   }

@@ -14,7 +14,7 @@ import {
   commentError,
   normalizeComment,
 } from "~/lib/game";
-import { joinErrorMessage, requireGame } from "~/lib/game.server";
+import { canMaintainGame, joinErrorMessage, requireGame } from "~/lib/game.server";
 import { meContext } from "~/lib/me.server";
 import type { GameRouteHandle } from "./games.$gameUuid";
 import { gamePageTitle } from "~/lib/site";
@@ -30,7 +30,12 @@ export function meta({ matches }: Route.MetaArgs) {
 export async function loader({ context }: Route.LoaderArgs) {
   const game = requireGame(context);
   const state = context.get(meContext);
-  return { game, loggedIn: state.kind === "ok" };
+  return {
+    game,
+    loggedIn: state.kind === "ok",
+    // コメントを書き換えられるか（卓主と管理者モード中の管理者）
+    commentEditable: await canMaintainGame(context, game),
+  };
 }
 
 /** 参加登録の失敗（成功したらオープンチャンネルへ移るので、結果は返さない） */
@@ -43,7 +48,7 @@ type CommentResult = { ok: true } | { error: string };
 const commentErrorMessage = (e: ApiError) => {
   switch (e.code) {
     case "forbidden":
-      return "コメントは卓主だけが書き換えられます。";
+      return "コメントは卓主（と管理者モード中の管理者）だけが書き換えられます。";
     case "not_found":
       return "卓が見つかりませんでした。";
     case "invalid_request":
@@ -54,10 +59,15 @@ const commentErrorMessage = (e: ApiError) => {
 };
 
 /** 卓主のコメントの「保存する」 */
-const saveComment = async (game: GameDetail, auth: ApiAuth, formData: FormData) => {
-  if (!game.is_owner) {
+const saveComment = async (
+  context: Route.ActionArgs["context"],
+  game: GameDetail,
+  auth: ApiAuth,
+  formData: FormData,
+) => {
+  if (!(await canMaintainGame(context, game))) {
     return data<CommentResult>(
-      { error: "コメントは卓主だけが書き換えられます。" },
+      { error: "コメントは卓主（と管理者モード中の管理者）だけが書き換えられます。" },
       { status: 403 },
     );
   }
@@ -87,7 +97,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 
   const formData = await request.formData();
   if (formData.get("intent") === "comment") {
-    return saveComment(requireGame(context), state.auth, formData);
+    return saveComment(context, requireGame(context), state.auth, formData);
   }
 
   const power = String(formData.get("requestedPower") ?? "");
@@ -123,6 +133,7 @@ export default function GameInfo({ loaderData }: Route.ComponentProps) {
     <GameInfoView
       game={loaderData.game}
       loggedIn={loaderData.loggedIn}
+      commentEditable={loaderData.commentEditable}
       joinSubmitting={fetcher.state !== "idle"}
       joinError={errorOf(fetcher.data)}
       onJoin={(values) => {

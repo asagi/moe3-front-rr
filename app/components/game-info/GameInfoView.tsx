@@ -14,6 +14,8 @@ export interface GameInfoViewProps {
   game: GameDetail;
   /** ログインしているか（参加登録フォームかログインの案内かを決める） */
   loggedIn: boolean;
+  /** コメントを書き換えられるか（卓主と管理者モード中の管理者）。省略時は卓主かどうか */
+  commentEditable?: boolean;
   /** 参加申請の送信中か */
   joinSubmitting?: boolean;
   /** 参加申請の失敗の文言 */
@@ -34,6 +36,7 @@ export interface GameInfoViewProps {
 export const GameInfoView = ({
   game,
   loggedIn,
+  commentEditable = game.is_owner,
   joinSubmitting = false,
   joinError,
   onJoin,
@@ -56,7 +59,7 @@ export const GameInfoView = ({
 
       <GameComment
         comment={game.comment}
-        editable={game.is_owner}
+        editable={commentEditable}
         submitting={commentSubmitting}
         error={commentError}
         onSave={onSaveComment}
