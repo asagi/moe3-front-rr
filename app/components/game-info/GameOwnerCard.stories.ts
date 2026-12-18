@@ -42,9 +42,10 @@ export const RequestedPower: Story = {
     owner: player("asagix", { is_owner: true, requested_power: "f" }),
   },
   play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getByText("希望：フランス"),
-    ).toBeInTheDocument();
+    const canvas = within(canvasElement);
+    // 「希望」は国名の上に小さく出す
+    await expect(canvas.getByText("希望")).toBeInTheDocument();
+    await expect(canvas.getByText("フランス")).toBeInTheDocument();
   },
 };
 

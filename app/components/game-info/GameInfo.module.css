@@ -33,46 +33,51 @@
 /* ---- 卓主 ---- */
 
 .ownerCard {
-  border-radius: 8px;
-  background-color: #e2e8f0;
-  padding: 10px 16px 14px;
-}
-
-.ownerTitle {
-  margin-bottom: 8px;
-  font-weight: 700;
-  font-size: 14px;
-  text-align: center;
-}
-
-.ownerBody {
   display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  gap: 32px;
-}
-
-.ownerUser,
-.ownerPower {
-  display: flex;
-  flex-direction: column;
   align-items: center;
+  gap: 12px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+  border-left: 4px solid var(--color-brand);
+  border-radius: 6px;
+  background-color: #fff;
+  padding: 12px 16px 12px 12px;
+}
+
+/* 名前と @ID は縦に積む（長い名前は省略する） */
+.ownerName {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   gap: 2px;
   min-width: 0;
 }
 
-.ownerUser .userName {
-  margin-top: 4px;
-  max-width: 12em;
+.ownerName .userName {
   overflow: hidden;
+  font-size: 16px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.ownerPower > span:last-child {
-  margin-top: 4px;
-  color: var(--color-gray-700);
-  font-size: 12px;
+.ownerPower {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+/* 「希望」の小見出しと国名（右寄せで画像に寄せる） */
+.ownerPowerLabel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.3;
+}
+
+.ownerPowerCaption {
+  color: var(--color-gray-500);
+  font-size: 11px;
 }
 
 /* ---- コメント ---- */
