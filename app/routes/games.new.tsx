@@ -17,6 +17,7 @@ import {
   todayInJst,
   validateGameForm,
 } from "~/lib/game-form";
+import { normalizeComment } from "~/lib/game";
 import { hasPlayingGame } from "~/lib/game.server";
 import { meContext } from "~/lib/me.server";
 import type { Route } from "./+types/games.new";
@@ -53,6 +54,7 @@ const toCreateGameBody = (values: GameFormValues): CreateGameBody => ({
   first_period_hour: Number(values.firstPeriodHour),
   requested_power: values.requestedPower || null,
   keyword: values.locked ? values.keyword : null,
+  comment: normalizeComment(values.comment),
 });
 
 /** 確認画面の「この内容で作成する」で呼ばれる。成功したら作成した卓のページへ移る */

@@ -1,16 +1,19 @@
 import { data, redirect, useFetcher } from "react-router";
-import { GameOwnerCard } from "~/components/game-info/GameOwnerCard";
+import { GameInfoView } from "~/components/game-info/GameInfoView";
 import {
-  GameJoinForm,
-  GameJoinLoginPrompt,
-} from "~/components/game-info/GameJoinForm";
-import { GamePlayerList } from "~/components/game-info/GamePlayerList";
-import { GameRegulationTable } from "~/components/game-info/GameRegulationTable";
-import styles from "~/components/game-info/GameInfo.module.css";
-import { ApiError, joinGame } from "~/lib/api.server";
+  ApiError,
+  type ApiAuth,
+  joinGame,
+  putGameComment,
+} from "~/lib/api.server";
 import { discordLoginPath } from "~/lib/auth";
 import { OPEN_CHANNEL_ID, chatPath } from "~/lib/chat";
-import { MAX_PLAYERS, POWERS, isRecruiting } from "~/lib/game";
+import {
+  type GameDetail,
+  POWERS,
+  commentError,
+  normalizeComment,
+} from "~/lib/game";
 import { joinErrorMessage, requireGame } from "~/lib/game.server";
 import { meContext } from "~/lib/me.server";
 import type { GameRouteHandle } from "./games.$gameUuid";
@@ -33,7 +36,46 @@ export async function loader({ context }: Route.LoaderArgs) {
 /** 参加登録の失敗（成功したらオープンチャンネルへ移るので、結果は返さない） */
 type JoinResult = { error: string };
 
-/** 参加登録フォームの「申請する」で呼ばれる */
+/** コメントの保存の結果 */
+type CommentResult = { ok: true } | { error: string };
+
+/** コメントの保存の API エラーの文言 */
+const commentErrorMessage = (e: ApiError) => {
+  switch (e.code) {
+    case "forbidden":
+      return "コメントは卓主だけが書き換えられます。";
+    case "not_found":
+      return "卓が見つかりませんでした。";
+    case "invalid_request":
+      return `入力が正しくありません（${e.message}）`;
+    default:
+      return `保存に失敗しました（${e.code}）: ${e.message}`;
+  }
+};
+
+/** 卓主のコメントの「保存する」 */
+const saveComment = async (game: GameDetail, auth: ApiAuth, formData: FormData) => {
+  if (!game.is_owner) {
+    return data<CommentResult>(
+      { error: "コメントは卓主だけが書き換えられます。" },
+      { status: 403 },
+    );
+  }
+  const comment = String(formData.get("comment") ?? "");
+  const invalid = commentError(comment);
+  if (invalid) return data<CommentResult>({ error: invalid }, { status: 400 });
+  try {
+    await putGameComment(game.game_uuid, normalizeComment(comment), auth);
+    return data<CommentResult>({ ok: true });
+  } catch (e) {
+    if (e instanceof ApiError) {
+      return data<CommentResult>({ error: commentErrorMessage(e) }, { status: e.status });
+    }
+    throw e;
+  }
+};
+
+/** 参加登録フォームの「申請する」と、卓主のコメントの「保存する」（intent: "comment"）で呼ばれる */
 export async function action({ request, params, context }: Route.ActionArgs) {
   const state = context.get(meContext);
   if (state.kind !== "ok") {
@@ -44,6 +86,10 @@ export async function action({ request, params, context }: Route.ActionArgs) {
   }
 
   const formData = await request.formData();
+  if (formData.get("intent") === "comment") {
+    return saveComment(requireGame(context), state.auth, formData);
+  }
+
   const power = String(formData.get("requestedPower") ?? "");
   const keyword = String(formData.get("keyword") ?? "").trim();
   if (power && !POWERS.some((p) => p.code === power)) {
@@ -68,62 +114,31 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 }
 
 export default function GameInfo({ loaderData }: Route.ComponentProps) {
-  const { game, loggedIn } = loaderData;
   const fetcher = useFetcher<typeof action>();
-  const owner = game.players.find((p) => p.is_owner);
-  const others = game.players.filter((p) => !p.is_owner);
-  const recruiting = isRecruiting(game);
-  // 卓主の希望は必ず通るので、その国は選択肢に出さない
-  const excludePowers = owner?.requested_power ? [owner.requested_power] : [];
+  const commentFetcher = useFetcher<typeof action>();
+  const errorOf = (result: typeof fetcher.data) =>
+    result && "error" in result ? result.error : null;
 
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-6 px-4 py-5">
-      {owner && (
-        <GameOwnerCard owner={owner} faceType={game.regulation.face_type} />
-      )}
-
-      <GameRegulationTable
-        regulation={game.regulation}
-        startAt={game.start_at}
-        isPrivate={game.is_private}
-      />
-
-      <GamePlayerList
-        players={others}
-        faceType={game.regulation.face_type}
-        remaining={
-          recruiting ? Math.max(MAX_PLAYERS - game.players.length, 0) : null
-        }
-      />
-
-      {recruiting &&
-        !game.is_owner &&
-        (game.is_joined ? (
-          <p className={styles.success}>この卓には参加申請済みです。</p>
-        ) : !loggedIn ? (
-          <GameJoinLoginPrompt
-            onLogin={() => {
-              window.location.href = discordLoginPath();
-            }}
-          />
-        ) : (
-          <GameJoinForm
-            faceType={game.regulation.face_type}
-            excludePowers={excludePowers}
-            isPrivate={game.is_private}
-            submitting={fetcher.state !== "idle"}
-            error={fetcher.data?.error}
-            onSubmit={(values) => {
-              fetcher.submit(
-                {
-                  requestedPower: values.requestedPower,
-                  keyword: values.keyword,
-                },
-                { method: "post" },
-              );
-            }}
-          />
-        ))}
-    </div>
+    <GameInfoView
+      game={loaderData.game}
+      loggedIn={loaderData.loggedIn}
+      joinSubmitting={fetcher.state !== "idle"}
+      joinError={errorOf(fetcher.data)}
+      onJoin={(values) => {
+        fetcher.submit(
+          { requestedPower: values.requestedPower, keyword: values.keyword },
+          { method: "post" },
+        );
+      }}
+      onLogin={() => {
+        window.location.href = discordLoginPath();
+      }}
+      commentSubmitting={commentFetcher.state !== "idle"}
+      commentError={errorOf(commentFetcher.data)}
+      onSaveComment={(comment) => {
+        commentFetcher.submit({ intent: "comment", comment }, { method: "post" });
+      }}
+    />
   );
 }

@@ -207,7 +207,27 @@ export interface GameDetail {
   is_joined: boolean;
   /** 卓主が和平終了（講和）を宣言しているか（卓主の無政府化で自動的に立った場合も true） */
   draw_proposal: boolean;
+  /**
+   * 卓主が書く募集情報のコメント（改行あり、最大 GAME_COMMENT_MAX_LENGTH 文字）。未記入は null。
+   * サーバーが対応するまでは来ないので省略可にしている
+   */
+  comment?: string | null;
 }
+
+/** 募集情報のコメントの上限（文字数） */
+export const GAME_COMMENT_MAX_LENGTH = 500;
+
+/** コメントの文字数（絵文字などのサロゲートペアも 1 文字と数える） */
+export const commentLength = (comment: string) => [...comment].length;
+
+/** 送るときのコメント（前後の空白・改行を落とす。空なら null） */
+export const normalizeComment = (comment: string) => comment.trim() || null;
+
+/** コメントの入力の問題。なければ undefined */
+export const commentError = (comment: string) =>
+  commentLength(comment.trim()) > GAME_COMMENT_MAX_LENGTH
+    ? `コメントは ${GAME_COMMENT_MAX_LENGTH} 文字以内で入力してください`
+    : undefined;
 
 /** 参加者を受け付けている（開始前で募集中の）卓か */
 export const isRecruiting = (game: Pick<GameDetail, "status">) =>

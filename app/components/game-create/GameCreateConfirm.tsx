@@ -63,6 +63,13 @@ export const GameCreateConfirm = ({
         <Row label="鍵">
           {values.locked ? `あり（キーワード: ${values.keyword}）` : "なし"}
         </Row>
+        <Row label="コメント">
+          {values.comment.trim() ? (
+            <span className={styles.commentText}>{values.comment.trim()}</span>
+          ) : (
+            "なし"
+          )}
+        </Row>
       </dl>
 
       <div className={styles.actions}>

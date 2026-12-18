@@ -159,6 +159,8 @@ export interface CreateGameBody {
   requested_power: string | null;
   /** 鍵卓のキーワード（英数字のみ）。鍵なしは null */
   keyword: string | null;
+  /** 募集情報のコメント（前後の空白を落としたもの、500 文字まで）。未記入は null */
+  comment: string | null;
 }
 
 export interface CreateGameResponse {
@@ -524,6 +526,24 @@ export const putGameStart = (
       ...(dryRun ? { dry_run: true } : {}),
     }),
   });
+
+/**
+ * PUT /admin/games/{uuid}/comment: 募集情報のコメントを書き換える（卓主のみ・卓のどの状態でも）
+ * @param comment 前後の空白を落としたもの（500 文字まで）。null で消す
+ */
+export const putGameComment = (
+  gameUuid: string,
+  comment: string | null,
+  auth: ApiAuth,
+) =>
+  request<{ game_uuid: string; comment: string | null }>(
+    `/admin/games/${encodeURIComponent(gameUuid)}/comment`,
+    {
+      method: "PUT",
+      headers: { ...authHeaders(auth), "Content-Type": "application/json" },
+      body: JSON.stringify({ comment }),
+    },
+  );
 
 /**
  * PUT /admin/games/{uuid}/draw-proposal: 和平終了（講和）を宣言・撤回する（卓主のみ・メインフェイズのみ）

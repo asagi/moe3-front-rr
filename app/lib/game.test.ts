@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { listSeasonOf, listStatusOf, ownerPhaseOf } from "~/lib/game";
+import {
+  commentError,
+  commentLength,
+  listSeasonOf,
+  listStatusOf,
+  normalizeComment,
+  ownerPhaseOf,
+} from "~/lib/game";
 
 describe("ownerPhaseOf", () => {
   it("募集中と開始待ちは開戦前夜として変えられる", () => {
@@ -91,5 +98,25 @@ describe("listSeasonOf", () => {
         final_season: null,
       }),
     ).toEqual({ term: "シーズン", value: "開始前" });
+  });
+});
+
+describe("募集情報のコメント", () => {
+  it("前後の空白・改行を落とし、空なら null にする", () => {
+    expect(normalizeComment("  よろしく\nお願いします \n")).toBe(
+      "よろしく\nお願いします",
+    );
+    expect(normalizeComment(" \n ")).toBeNull();
+  });
+
+  it("絵文字も 1 文字と数える", () => {
+    expect(commentLength("😀あ")).toBe(2);
+  });
+
+  it("前後の空白を落として 500 文字までなら通す", () => {
+    expect(commentError(`${"あ".repeat(500)}\n\n`)).toBeUndefined();
+    expect(commentError("あ".repeat(501))).toBe(
+      "コメントは 500 文字以内で入力してください",
+    );
   });
 });

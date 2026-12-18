@@ -1,4 +1,5 @@
 import {
+  commentError,
   formatDateTimeJa,
   type GameRegulation,
   POWERS,
@@ -20,6 +21,8 @@ export interface GameFormValues {
   keyword: string;
   /** 希望国。希望なしは "" */
   requestedPower: PowerCode | "";
+  /** 募集情報のコメント（改行あり）。未記入は "" */
+  comment: string;
 }
 
 export type GameFormErrors = Partial<Record<keyof GameFormValues, string>>;
@@ -33,6 +36,7 @@ export const DEFAULT_GAME_FORM_VALUES: GameFormValues = {
   locked: false,
   keyword: "",
   requestedPower: "",
+  comment: "",
 };
 
 const str = (formData: FormData, name: keyof GameFormValues) => {
@@ -56,6 +60,7 @@ export const readGameForm = (formData: FormData): GameFormValues => {
     requestedPower: POWERS.some((p) => p.code === power)
       ? (power as PowerCode)
       : "",
+    comment: str(formData, "comment"),
   };
 };
 
@@ -109,6 +114,9 @@ export const validateGameForm = (
       errors.keyword = "キーワードには半角英数字のみ使えます";
     }
   }
+
+  const comment = commentError(values.comment);
+  if (comment) errors.comment = comment;
 
   return errors;
 };

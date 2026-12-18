@@ -84,6 +84,34 @@
   cursor: not-allowed;
 }
 
+/* コメントの複数行の入力欄（2 列の下に、幅いっぱいで置く） */
+.textareaControl {
+  max-width: none;
+  min-height: 6em;
+  /* 入力した量に合わせて高さを伸ばす（対応していないブラウザは rows の高さのまま） */
+  field-sizing: content;
+  max-height: 24em;
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.counter {
+  color: var(--color-gray-500);
+  font-size: 12px;
+  text-align: right;
+}
+
+.counterOver {
+  color: #b91c1c;
+  font-weight: 700;
+}
+
+/* 確認画面のコメント（改行をそのまま出す） */
+.commentText {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* 開始日時の「[年/月/日] [時] 時」 */
 .timeRow {
   display: flex;

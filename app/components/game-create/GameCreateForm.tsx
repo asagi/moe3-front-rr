@@ -1,8 +1,10 @@
 import { type ReactNode, useId, useState } from "react";
 import { Link } from "react-router";
 import {
+  GAME_COMMENT_MAX_LENGTH,
   MAIN_PHASE_LENGTH_LABELS,
   FACE_TYPE_LABELS,
+  commentLength,
   type GameRegulation,
   PROGRESS_MODE_LABELS,
   SUB_PHASE_LENGTH_LABELS,
@@ -193,6 +195,26 @@ export const GameCreateForm = ({
         </Field>
       </div>
 
+      <Field
+        title={<label htmlFor={`${id}-comment`}>コメント</label>}
+        note={`募集情報に出します。卓を作ったあとも卓情報のページで書き直せます（${GAME_COMMENT_MAX_LENGTH} 文字まで）。`}
+        error={errors.comment}
+        errorId={`${id}-comment-error`}
+      >
+        <textarea
+          id={`${id}-comment`}
+          name="comment"
+          className={`${styles.control} ${styles.textareaControl}`}
+          aria-invalid={!!errors.comment}
+          aria-describedby={errors.comment ? `${id}-comment-error` : undefined}
+          rows={4}
+          placeholder="初心者歓迎、のんびり進めたい、など"
+          value={values.comment}
+          onChange={(e) => update("comment", e.target.value)}
+        />
+        <CommentCounter comment={values.comment} />
+      </Field>
+
       <div className={styles.actions}>
         <Link to="/mypage" className={styles.secondaryButton}>
           戻る
@@ -202,6 +224,18 @@ export const GameCreateForm = ({
         </button>
       </div>
     </form>
+  );
+};
+
+/** コメントの文字数（上限を超えたら赤くする） */
+const CommentCounter = ({ comment }: { comment: string }) => {
+  const length = commentLength(comment.trim());
+  return (
+    <p
+      className={`${styles.counter} ${length > GAME_COMMENT_MAX_LENGTH ? styles.counterOver : ""}`}
+    >
+      {length} / {GAME_COMMENT_MAX_LENGTH}
+    </p>
   );
 };
 
