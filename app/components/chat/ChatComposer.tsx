@@ -83,6 +83,14 @@ export const ChatComposer = ({
     setText("");
     if (draftKey) clearChatDraft(draftKey);
   }, [resetKey]);
+  // 送り始めたら、覚えている書きかけを消す（送信中に画面を移ると成功を受け取れず、
+  // 戻ったときに送った文章が書きかけとして出てしまうため）。失敗したら覚え直す。
+  // 確認ダイアログを開いただけでは消さない（キャンセルして画面を移っても残るように）
+  useEffect(() => {
+    if (!draftKey) return;
+    if (submitting) clearChatDraft(draftKey);
+    else if (error) saveChatDraft(draftKey, text);
+  }, [submitting]);
   // 前後の空白・改行は送らない（吹き出しの下に空行が出るのを防ぐ）
   const trimmed = text.trim();
   const hasDraft = trimmed !== "";
