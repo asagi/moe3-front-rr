@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { GuideCard, Step, Topic } from "~/components/guide/Guide";
+import { GuideFigure } from "~/components/guide/GuideFigure";
 import { SITE_NAME, shareCardMeta } from "~/lib/site";
 import type { Route } from "./+types/guide";
 
@@ -93,6 +94,22 @@ export default function Guide() {
             「参加を申請する」を押し、確認の画面で「申請する」を押します。
           </Step>
         </ol>
+        <GuideFigure
+          src="/images/guide/games.webp"
+          width={375}
+          height={480}
+          maxWidth={300}
+          alt="稼働中の卓の一覧。募集中の卓と進行中の卓が並んでいる"
+          caption="稼働中の卓の一覧。「募集中」の卓を選びます"
+        />
+        <GuideFigure
+          src="/images/guide/join-form.webp"
+          width={343}
+          height={431}
+          maxWidth={300}
+          alt="卓情報のページの参加登録フォーム。希望国の選択肢と「参加を申請する」ボタン"
+          caption="卓情報のページの下にある参加登録フォーム"
+        />
         <Note>
           申請はあとから取り消せません。開始日時までに 7
           人そろうと卓が始まり、担当国が決まります。
@@ -107,6 +124,14 @@ export default function Guide() {
             内容を確かめて「この内容で作成する」を押すと、募集が始まります。
           </Step>
         </ol>
+        <GuideFigure
+          src="/images/guide/create-form.webp"
+          width={375}
+          height={615}
+          maxWidth={300}
+          alt="新規卓作成の画面。フェイスタイプと希望国を選ぶ欄"
+          caption="新規卓作成の画面（上の部分）"
+        />
         <div className="mt-6">
           <Topic title="選べる項目">
             <li>
@@ -142,7 +167,19 @@ export default function Guide() {
       </GuideCard>
 
       <GuideCard id="guide-screens" title="卓の中の画面">
-        <Topic title="画面下のメニュー">
+        <Topic
+          title="画面下のメニュー"
+          after={
+            <GuideFigure
+              src="/images/guide/chat-list.webp"
+              width={375}
+              height={620}
+              maxWidth={300}
+              alt="卓の中の画面。上にシーズンを移るボタン、下にカレンダー・チャット・命令・卓情報・卓の管理のメニューが並ぶ"
+              caption="上がシーズンを移るボタン、下がメニュー。チャットのアイコンの赤い点は未読の印です"
+            />
+          }
+        >
           <li>
             <Term>カレンダー</Term>
             ：開戦前夜から今までのシーズンが並びます。選ぶと、そのシーズンのチャットを開きます。
@@ -164,7 +201,19 @@ export default function Guide() {
             ：卓主だけが使えます（下の「卓主の操作」を参照）。
           </li>
         </Topic>
-        <Topic title="シーズンの切り替え">
+        <Topic
+          title="シーズンの切り替え"
+          after={
+            <GuideFigure
+              src="/images/guide/calendar.webp"
+              width={375}
+              height={330}
+              maxWidth={300}
+              alt="カレンダー。開戦前夜、1901 年の春と秋、1902 年の春が並び、1902 年春に「現在」の印が付いている"
+              caption="カレンダー。押したシーズンのチャットが開きます"
+            />
+          }
+        >
           <li>
             チャットと命令の画面では、タイトルの左右のボタンでシーズンを移れます。外側から順に「開戦前夜・最新のシーズン」「1
             シーズン前・後」です。
@@ -188,7 +237,19 @@ export default function Guide() {
             撤退・調整フェイズのあいだは、どのチャンネルにも書き込めません。
           </li>
         </Topic>
-        <Topic title="グループチャンネルを作る">
+        <Topic
+          title="グループチャンネルを作る"
+          after={
+            <GuideFigure
+              src="/images/guide/new-channel.webp"
+              width={343}
+              height={248}
+              maxWidth={300}
+              alt="グループチャンネルのメンバーを選ぶ画面。イギリスとドイツを選んでいる"
+              caption="話したい国を選んで「作成」を押します"
+            />
+          }
+        >
           <li>
             一覧の「＋
             新しいグループチャンネル」を押し、話したい国を選んで「作成」を押します。
@@ -197,7 +258,29 @@ export default function Guide() {
             同じ顔ぶれのチャンネルがすでにあれば、そのチャンネルが開きます。
           </li>
         </Topic>
-        <Topic title="発言する">
+        <Topic
+          title="発言する"
+          after={
+            <>
+              <GuideFigure
+                src="/images/guide/open-channel.webp"
+                width={375}
+                height={812}
+                maxWidth={280}
+                alt="オープンチャンネルの画面。「ここから未読」の線の下に新しい発言が並び、画面下に発言の入力欄がある"
+                caption="オープンチャンネル。自分の密談と独り言も、時刻の順に混ざって出ます"
+              />
+              <GuideFigure
+                src="/images/guide/open-confirm.webp"
+                width={375}
+                height={270}
+                maxWidth={300}
+                alt="オープンチャンネルに発言する前の確認。「全員に公開されますが、よろしいですか？」"
+                caption="オープンチャンネルでは、送る前に確認が出ます"
+              />
+            </>
+          }
+        >
           <li>
             画面下の欄に書いて、送信ボタンを押します。パソコンでは Ctrl + Enter
             でも送れます。1 回に 2000 文字まで書けます。
@@ -215,7 +298,29 @@ export default function Guide() {
       </GuideCard>
 
       <GuideCard id="guide-orders" title="命令を出す">
-        <Topic title="命令を選ぶ">
+        <Topic
+          title="命令を選ぶ"
+          after={
+            <>
+              <GuideFigure
+                src="/images/guide/order-form.webp"
+                width={351}
+                height={491}
+                maxWidth={300}
+                alt="自軍ユニットへの命令の一覧。ピカルディの陸軍の命令を支援に変え、支援するユニットと支援の内容を選んでいる。変えた行には「未確定」の印"
+                caption="「変更」で開いた欄で、命令の種類と行き先を選びます"
+              />
+              <GuideFigure
+                src="/images/guide/order-map.webp"
+                width={351}
+                height={320}
+                maxWidth={300}
+                alt="命令の画面の地図。マルセイユからブルゴーニュへの移動の矢印と、ピカルディからの支援の破線が描かれている"
+                caption="選んだ命令は、確定の前から地図に矢印で描かれます"
+              />
+            </>
+          }
+        >
           <li>
             「自軍ユニットへの命令」に、ユニットごとの今の命令が並びます。変えたいユニットの「変更」を押します。
           </li>
@@ -244,13 +349,37 @@ export default function Guide() {
             確定していない変更があるまま画面を離れようとすると、確認が出ます。
           </li>
         </Topic>
-        <Topic title="撤退フェイズ">
+        <Topic
+          title="撤退フェイズ"
+          after={
+            <GuideFigure
+              src="/images/guide/order-retreat.webp"
+              width={351}
+              height={250}
+              maxWidth={300}
+              alt="敗退したユニットへの命令。撤退を選び、撤退先を選ぶ欄が出ている"
+              caption="撤退か解体かを選び、撤退先を選びます"
+            />
+          }
+        >
           <li>
             敗退したユニットには、地図で ×
             が付きます。「敗退したユニットへの命令」で、撤退先を選ぶか解体します。
           </li>
         </Topic>
-        <Topic title="調整フェイズ">
+        <Topic
+          title="調整フェイズ"
+          after={
+            <GuideFigure
+              src="/images/guide/order-build.webp"
+              width={351}
+              height={185}
+              maxWidth={300}
+              alt="増設命令の欄。2 つまで増設でき、ブレストとマルセイユに陸軍を置こうとしている"
+              caption="増設命令。何個まで増設できるかが見出しに出ます"
+            />
+          }
+        >
           <li>
             増設できるときは「＋
             増設を追加」で、増設する場所とユニットの種類を選びます。空いている本国の補給都市に置けます。
@@ -264,7 +393,19 @@ export default function Guide() {
             「即時進行」をオンにして「更新」を押すと、即時進行に合意したことになります。操作が必要な国の全員が合意すると、期限前でも次へ進みます。
           </li>
         </Topic>
-        <Topic title="各国の状況と結果">
+        <Topic
+          title="各国の状況と結果"
+          after={
+            <GuideFigure
+              src="/images/guide/power-status.webp"
+              width={351}
+              height={408}
+              maxWidth={300}
+              alt="各国の状況の表。国ごとに不在時間・補給都市・陸軍・海軍の数が並ぶ"
+              caption="各国の状況の表"
+            />
+          }
+        >
           <li>
             命令の画面の表で、各国の補給都市・陸軍・海軍の数と、最後にアクセスしてからの時間（不在時間）が分かります。無政府の国は赤、滅亡した国は灰色で出ます。
           </li>
@@ -275,7 +416,19 @@ export default function Guide() {
       </GuideCard>
 
       <GuideCard id="guide-log" title="過去のシーズンと終わった卓を見る">
-        <Topic title="ログビューアー">
+        <Topic
+          title="ログビューアー"
+          after={
+            <GuideFigure
+              src="/images/guide/log-viewer.webp"
+              width={375}
+              height={490}
+              maxWidth={300}
+              alt="ログビューアーで視点のメニューを開いたところ。国を選ぶと、その国が読めなかった発言が隠れる"
+              caption="目のアイコンで視点を選びます"
+            />
+          }
+        >
           <li>
             終わったシーズンや、参加していない卓のチャットは、ログビューアーで読めます。終わった卓は、トップページの「終了した卓を見る」から開けます。
           </li>
@@ -290,6 +443,14 @@ export default function Guide() {
         <p className="mb-4">
           画面下のメニューの「卓の管理」で、次の操作ができます。開戦前夜・メインフェイズ・感想戦のあいだだけ使えます。変更はシステムメッセージで全員に知らされます。
         </p>
+        <GuideFigure
+          src="/images/guide/owner.webp"
+          width={375}
+          height={690}
+          maxWidth={300}
+          alt="卓の管理の画面。次回更新時刻、和平終了、進行モードの欄が並ぶ"
+          caption="卓の管理の画面"
+        />
         <Topic title="時刻の変更">
           <li>
             開戦前夜は開始日時を、メインフェイズは次回更新時刻を、感想戦は卓を閉じる時刻を変えられます。延長も前倒しもできます。

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { GuideCard, Step, Topic } from "~/components/guide/Guide";
+import { GuideFigure } from "~/components/guide/GuideFigure";
 import { SITE_NAME, shareCardMeta } from "~/lib/site";
 import type { Route } from "./+types/rules";
 
@@ -127,6 +128,13 @@ export default function Rules() {
           つあり、ほかの国は 3 つです。
         </p>
         {/* 狭い画面でも地名を切らずに出せるよう、国名の下に陸軍と海軍を全幅で並べる */}
+        <GuideFigure
+          src="/images/rules/initial.webp"
+          width={660}
+          height={600}
+          alt="1901 年春の初期配置の地図。7 か国の陸軍と海軍が、それぞれの本国に並んでいる"
+          caption="1901 年春の初期配置。このサイトの地図は、地域を四角い区画で表しています。大砲が陸軍、舵輪が海軍、工場の印が補給都市で、色は国ごとに分かれています"
+        />
         <dl className="divide-y divide-gray-100 overflow-hidden rounded-lg text-[13px] ring-1 ring-gray-200">
           {INITIAL_UNITS.map(([power, armies, fleets]) => (
             <div key={power} className="px-3 py-2">
@@ -215,7 +223,18 @@ export default function Rules() {
             <Order>A Mun 支援 Kie 維持</Order>
           </li>
         </Topic>
-        <Topic title="輸送と海路移動">
+        <Topic
+          title="輸送と海路移動"
+          after={
+            <GuideFigure
+              src="/images/rules/convoy.webp"
+              width={220}
+              height={180}
+              alt="ロンドンの陸軍を、イギリス海峡の海軍がブレストへ運ぶ図"
+              caption="上がロンドン、真ん中がイギリス海峡、下がブレストです。輸送と海路移動は点線で描かれます"
+            />
+          }
+        >
           <li>
             海にいる海軍は、陸軍を乗せて運べます（輸送）。運ばれる陸軍は、海路移動の命令を出します。
           </li>
@@ -241,7 +260,27 @@ export default function Rules() {
             同じ地域にいくつのユニットが入ろうとしても、入れるのはいちばん強いものだけです。
           </li>
         </Topic>
-        <Topic title="押し合い">
+        <Topic
+          title="押し合い"
+          after={
+            <>
+              <GuideFigure
+                src="/images/rules/bounce.webp"
+                width={280}
+                height={220}
+                alt="パリとミュンヘンの陸軍が、ブルゴーニュに入ろうとしてぶつかる図"
+                caption="押し合い。左上がパリ、その下がブルゴーニュ、左下がマルセイユ、右がミュンヘンです。失敗した命令は薄く描かれます"
+              />
+              <GuideFigure
+                src="/images/rules/support.webp"
+                width={280}
+                height={220}
+                alt="マルセイユの支援を受けたパリの陸軍が、ブルゴーニュに入る図"
+                caption="支援あり。マルセイユからの破線が支援です。パリの陸軍だけがブルゴーニュに入れます"
+              />
+            </>
+          }
+        >
           <li>
             同じ地域に、同じ強さのユニットが入ろうとすると、どれも入れず、元の地域にとどまります。
           </li>
@@ -254,7 +293,18 @@ export default function Rules() {
             を加えると、パリの陸軍は強さ 2 になり、ブルゴーニュに入れます。
           </li>
         </Topic>
-        <Topic title="撃退">
+        <Topic
+          title="撃退"
+          after={
+            <GuideFigure
+              src="/images/rules/dislodge.webp"
+              width={280}
+              height={220}
+              alt="ブルゴーニュにいるドイツの陸軍を、支援を受けたパリの陸軍が撃退する図"
+              caption="強さ 2 のパリの陸軍が、ブルゴーニュのドイツ陸軍（強さ 1）を撃退します"
+            />
+          }
+        >
           <li>
             ユニットのいる地域に、それより強い移動が入ってくると、そのユニットは追い出されます（撃退）。撃退されたユニットは、撤退フェイズで退く先を決めます。
           </li>
@@ -265,7 +315,18 @@ export default function Rules() {
           </li>
           <li>強さが同じなら、攻める側は入れず、守る側はそのままです。</li>
         </Topic>
-        <Topic title="支援のカット">
+        <Topic
+          title="支援のカット"
+          after={
+            <GuideFigure
+              src="/images/rules/cut.webp"
+              width={280}
+              height={220}
+              alt="ピエモンテのイタリア陸軍がマルセイユを攻め、マルセイユの支援がカットされる図"
+              caption="下の緑がピエモンテです。マルセイユが攻撃されて支援がカットされ、パリの陸軍は強さ 1 のままなので、ブルゴーニュに入れません"
+            />
+          }
+        >
           <li>
             支援しているユニットが、ほかの国のユニットに攻撃されると、その支援はなくなります（カット）。攻撃が失敗しても、カットは起きます。
           </li>
@@ -300,7 +361,18 @@ export default function Rules() {
       </GuideCard>
 
       <GuideCard id="rules-retreat" title="撤退フェイズ">
-        <Topic title="退く先">
+        <Topic
+          title="退く先"
+          after={
+            <GuideFigure
+              src="/images/rules/retreat.webp"
+              width={280}
+              height={220}
+              alt="ブルゴーニュから撃退されたフランスの陸軍が、ピカルディへ退く図"
+              caption="ルール（中央）の支援を受けたミュンヘンの陸軍に撃退されたフランス陸軍（×）が、ピカルディ（左上）へ退きます。撤退は二重線の矢印で描かれます"
+            />
+          }
+        >
           <li>
             撃退されたユニットは、隣り合った地域のうち、そのユニットが移動できる空いた地域へ退きます（撤退）。退かずに、その場で解体することもできます。
           </li>

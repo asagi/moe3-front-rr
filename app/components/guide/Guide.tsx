@@ -172,11 +172,14 @@ export const GuideCard = ({
 export const Topic = ({
   title,
   before,
+  after,
   children,
 }: {
   title: string;
   /** 箇条書きの前に置くもの（表など） */
   before?: ReactNode;
+  /** 箇条書きのあとに置くもの（図など） */
+  after?: ReactNode;
   children: ReactNode;
 }) => (
   // 小見出しの前に細い区切り線を引いて、項目どうしを分ける（最初の項目は線なし）
@@ -187,6 +190,7 @@ export const Topic = ({
     </h3>
     {before}
     <ul className="list-disc space-y-1 pl-5 marker:text-brand/50">{children}</ul>
+    {after}
   </div>
 );
 
