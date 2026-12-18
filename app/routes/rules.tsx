@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { GuideCard, Step, Topic } from "~/components/guide/Guide";
 import { GuideFigure } from "~/components/guide/GuideFigure";
+import { GuidePageHeader } from "~/components/guide/GuidePageHeader";
 import { SITE_NAME, shareCardMeta } from "~/lib/site";
 import type { Route } from "./+types/rules";
 
@@ -29,31 +30,21 @@ export function meta({}: Route.MetaArgs) {
  */
 export default function Rules() {
   return (
-    <div className="w-full pt-8">
-      <header className="mx-auto mb-8 max-w-160 px-4 text-center">
-        <h1 className="text-xl font-bold text-gray-900">ルール解説</h1>
-        <p className="mt-3 text-sm leading-relaxed text-gray-700">
-          ディプロマシーを初めて遊ぶ人のために、基本のルールを説明します。このサイト独自の決まりはトップページの
-          <TextLink to="/#local-rules-title">ローカルルール</TextLink>
-          を、画面の使い方は
-          <TextLink to="/guide">操作方法</TextLink>
-          をご覧ください。
-        </p>
-        <nav aria-label="目次" className="mt-5">
-          <ul className="flex flex-wrap justify-center gap-2 text-xs">
-            {CONTENTS.map(([id, label]) => (
-              <li key={id}>
-                <a
-                  href={`#${id}`}
-                  className="inline-block rounded-full bg-white px-3 py-1.5 font-semibold text-brand shadow-sm ring-1 ring-black/5 hover:bg-brand hover:text-white"
-                >
-                  {label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      </header>
+    <div className="w-full pt-6">
+      <GuidePageHeader
+        eyebrow="はじめての方へ"
+        title="ルール解説"
+        lead={
+          <>
+            ディプロマシーを初めて遊ぶ人のために、基本のルールを説明します。このサイト独自の決まりはトップページの
+            <TextLink to="/#local-rules-title">ローカルルール</TextLink>
+            を、画面の使い方は
+            <TextLink to="/guide">操作方法</TextLink>
+            をご覧ください。
+          </>
+        }
+        contents={CONTENTS}
+      />
 
       <GuideCard id="rules-overview" title="どんなゲームか">
         <Topic title="目的">
@@ -451,8 +442,8 @@ const CONTENTS = [
   ["rules-year", "1 年の流れ"],
   ["rules-orders", "命令の種類"],
   ["rules-resolve", "命令の解決"],
-  ["rules-retreat", "撤退"],
-  ["rules-adjust", "調整"],
+  ["rules-retreat", "撤退フェイズ"],
+  ["rules-adjust", "調整フェイズ"],
   ["rules-end", "勝利と滅亡"],
 ] as const;
 

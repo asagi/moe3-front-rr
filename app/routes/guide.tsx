@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { GuideCard, Step, Topic } from "~/components/guide/Guide";
 import { GuideFigure } from "~/components/guide/GuideFigure";
+import { GuidePageHeader } from "~/components/guide/GuidePageHeader";
 import { SITE_NAME, shareCardMeta } from "~/lib/site";
 import type { Route } from "./+types/guide";
 
@@ -28,32 +29,22 @@ export function meta({}: Route.MetaArgs) {
  */
 export default function Guide() {
   return (
-    <div className="w-full pt-8">
-      <header className="mx-auto mb-8 max-w-160 px-4 text-center">
-        <h1 className="text-xl font-bold text-gray-900">操作方法</h1>
-        <p className="mt-3 text-sm leading-relaxed text-gray-700">
-          {SITE_NAME}{" "}
-          の画面の使い方を説明します。ディプロマシーそのもののルールは
-          <TextLink to="/rules">ルール解説</TextLink>
-          を、このサイト独自の決まりはトップページの
-          <TextLink to="/#local-rules-title">ローカルルール</TextLink>
-          をご覧ください。
-        </p>
-        <nav aria-label="目次" className="mt-5">
-          <ul className="flex flex-wrap justify-center gap-2 text-xs">
-            {CONTENTS.map(([id, label]) => (
-              <li key={id}>
-                <a
-                  href={`#${id}`}
-                  className="inline-block rounded-full bg-white px-3 py-1.5 font-semibold text-brand shadow-sm ring-1 ring-black/5 hover:bg-brand hover:text-white"
-                >
-                  {label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      </header>
+    <div className="w-full pt-6">
+      <GuidePageHeader
+        eyebrow="サイトの使い方"
+        title="操作方法"
+        lead={
+          <>
+            {SITE_NAME}{" "}
+            の画面の使い方を説明します。ディプロマシーそのもののルールは
+            <TextLink to="/rules">ルール解説</TextLink>
+            を、このサイト独自の決まりはトップページの
+            <TextLink to="/#local-rules-title">ローカルルール</TextLink>
+            をご覧ください。
+          </>
+        }
+        contents={CONTENTS}
+      />
 
       <GuideCard id="guide-login" title="ログインとマイページ">
         <Topic title="ログイン">
@@ -497,13 +488,13 @@ export default function Guide() {
 
 /** ページ上の目次（カードの id と見出し） */
 const CONTENTS = [
-  ["guide-login", "ログイン"],
-  ["guide-join", "参加する"],
+  ["guide-login", "ログインとマイページ"],
+  ["guide-join", "卓に参加する"],
   ["guide-create", "卓を立てる"],
   ["guide-screens", "卓の中の画面"],
-  ["guide-chat", "チャット"],
-  ["guide-orders", "命令"],
-  ["guide-log", "過去のログ"],
+  ["guide-chat", "チャット（外交）"],
+  ["guide-orders", "命令を出す"],
+  ["guide-log", "過去のシーズンと終わった卓"],
   ["guide-owner", "卓主の操作"],
 ] as const;
 
