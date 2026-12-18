@@ -21,7 +21,11 @@ export const JoinGuide = () => (
       卓は自分で立てることもできます。マイページの「新しく募集する」から、進行モード・メインフェイズの長さ・開始日時を選んで募集してください。
     </p>
     <p className="mt-4 text-center">
-      画面ごとの使い方は
+      ディプロマシーのルールは
+      <Link to="/rules" className="font-semibold text-brand underline underline-offset-2">
+        ルール解説
+      </Link>
+      を、画面ごとの使い方は
       <Link to="/guide" className="font-semibold text-brand underline underline-offset-2">
         操作方法
       </Link>

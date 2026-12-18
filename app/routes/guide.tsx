@@ -32,7 +32,9 @@ export default function Guide() {
         <h1 className="text-xl font-bold text-gray-900">操作方法</h1>
         <p className="mt-3 text-sm leading-relaxed text-gray-700">
           {SITE_NAME}{" "}
-          の画面の使い方を説明します。このサイト独自の決まりは、トップページの
+          の画面の使い方を説明します。ディプロマシーそのもののルールは
+          <TextLink to="/rules">ルール解説</TextLink>
+          を、このサイト独自の決まりはトップページの
           <TextLink to="/#local-rules-title">ローカルルール</TextLink>
           をご覧ください。
         </p>
@@ -314,7 +316,13 @@ export default function Guide() {
         </Topic>
       </GuideCard>
 
-      <p className="pb-4 text-center text-xs">
+      <p className="flex justify-center gap-4 pb-4 text-xs">
+        <Link
+          to="/rules"
+          className="text-gray-500 underline underline-offset-2 hover:text-brand"
+        >
+          ルール解説
+        </Link>
         <Link
           to="/"
           className="text-gray-500 underline underline-offset-2 hover:text-brand"

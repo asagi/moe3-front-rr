@@ -91,6 +91,12 @@ export function HomeView({ ad }: { ad: AdUnitIds | null }) {
       <LocalRules />
       <p className="flex justify-center gap-4 pb-4 text-xs">
         <Link
+          to="/rules"
+          className="text-gray-500 underline underline-offset-2 hover:text-brand"
+        >
+          ルール解説
+        </Link>
+        <Link
           to="/guide"
           className="text-gray-500 underline underline-offset-2 hover:text-brand"
         >

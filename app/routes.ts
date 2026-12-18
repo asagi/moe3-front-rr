@@ -13,6 +13,7 @@ export default [
     route("games/new", "routes/games.new.tsx"),
     route("games/closed", "routes/games.closed.tsx"),
     route("guide", "routes/guide.tsx"),
+    route("rules", "routes/rules.tsx"),
     route("privacy", "routes/privacy.tsx"),
     // 卓内のページ（卓ヘッダと画面下のタブバーを共通で出す）
     route("games/:gameUuid", "routes/games.$gameUuid.tsx", [
