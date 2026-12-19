@@ -78,6 +78,14 @@ export const Default: Story = {
         status: "aborted",
         season: "1902 年春",
       }),
+      // 採番前（開始前）に中止した卓
+      game({
+        game_uuid: "e",
+        game_number: null,
+        status: "aborted",
+        season: null,
+        owner: { username: "kami", global_name: "神保" },
+      }),
     ],
   },
   play: async ({ canvasElement }) => {
@@ -89,6 +97,10 @@ export const Default: Story = {
     await expect(
       canvas.getByRole("link", { name: /卓主：あさぎ（@asagi）/ }),
     ).toHaveAttribute("href", "/games/b/enter");
+    // 採番前に中止した卓も、卓番号の代わりに卓主の名前を出す
+    await expect(
+      canvas.getByRole("link", { name: /卓主：神保（@kami）/ }),
+    ).toHaveAttribute("href", "/games/e/enter");
     // 鍵卓の行にだけ鍵の印が出る
     await expect(canvas.getAllByRole("img", { name: "鍵卓" })).toHaveLength(1);
   },

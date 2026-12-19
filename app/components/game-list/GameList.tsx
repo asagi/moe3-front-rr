@@ -105,11 +105,11 @@ export const GameList = ({ games, emptyMessage }: GameListProps) => {
 };
 
 /**
- * 卓の見出し。募集中の卓は卓番号がまだないので、卓主の名前で見分けられるようにする
- * （卓主が見つからない卓は今までどおり「番号未定」）
+ * 卓の見出し。卓番号のない卓（募集中の卓や、採番前に中止した卓）は、
+ * 卓主の名前で見分けられるようにする（卓主が見つからない卓は今までどおり「番号未定」）
  */
 const GameTitle = ({ game }: { game: GameSummary }) => {
-  if (!isRecruiting(game) || game.owner == null) {
+  if (game.game_number != null || game.owner == null) {
     return <span className={styles.titleText}>{gameTitle(game)}</span>;
   }
   return (
