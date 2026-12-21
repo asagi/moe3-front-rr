@@ -120,10 +120,10 @@ export const SUB_PHASE_LENGTH_LABELS: Record<
   string
 > = {
   short: "10 分",
-  normal: "15 分",
+  normal: "30 分",
 };
 
-/** メインフェイズの長さの下に添える、撤退・調整フェイズの長さ（例: "撤退・調整は 15 分ずつ"） */
+/** メインフェイズの長さの下に添える、撤退・調整フェイズの長さ（例: "撤退・調整は 30 分ずつ"） */
 export const formatSubPhaseLengths = (
   durationType: GameRegulation["duration_type"],
 ) => `撤退・調整は ${SUB_PHASE_LENGTH_LABELS[durationType]}ずつ`;
