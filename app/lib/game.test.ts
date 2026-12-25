@@ -3,6 +3,7 @@ import {
   commentError,
   commentLength,
   isIndexableGame,
+  lastPlayedSeason,
   listSeasonOf,
   listStatusOf,
   normalizeComment,
@@ -138,5 +139,17 @@ describe("isIndexableGame", () => {
     ] as const) {
       expect(isIndexableGame({ status })).toBe(false);
     }
+  });
+});
+
+describe("lastPlayedSeason", () => {
+  it("感想戦を除いた最後のシーズンを返す", () => {
+    expect(
+      lastPlayedSeason({ seasons: ["ready", "1901s", "1901f", "debrief"] }),
+    ).toBe("1901f");
+  });
+
+  it("始まっていない卓は null", () => {
+    expect(lastPlayedSeason({ seasons: ["ready"] })).toBeNull();
   });
 });

@@ -20,10 +20,12 @@ import {
   POWERS,
   chatClosedPhaseLabel,
   gameNumberLabel,
+  gameTitle,
   isIndexableGame,
   isOffGameSeason,
   isRecruiting,
   isWritableSeason,
+  lastPlayedSeason,
   ownerPhaseOf,
   phaseLabel,
   seasonLabel,
@@ -77,6 +79,10 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   return {
     gameUuid: game.game_uuid,
     numberLabel: gameNumberLabel(game),
+    // 検索結果に載せる卓（終了した卓）の、ページのタイトルと description の材料
+    record: isIndexableGame(game)
+      ? { name: gameTitle(game), finalSeason: lastPlayedSeason(game) }
+      : null,
     // 開戦前夜から開ける（初期配置を見る）
     ordersEnabled: !isRecruiting(game),
     // 卓主か管理者モード中の管理者が、開戦前夜かメインフェイズのとき（盤面の編集と卓主の操作）。

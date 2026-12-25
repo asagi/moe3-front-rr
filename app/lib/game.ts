@@ -290,6 +290,10 @@ export const isIndexableGame = (game: Pick<GameDetail, "status">) =>
   game.status === "draw" ||
   game.status === "closed";
 
+/** 最後に遊んだシーズン（開戦前夜・感想戦を除く。例: "1909f"）。まだ始まっていなければ null */
+export const lastPlayedSeason = (game: Pick<GameDetail, "seasons">) =>
+  game.seasons.filter((season) => !isOffGameSeason(season)).at(-1) ?? null;
+
 /**
  * 卓主が次回更新時刻を変えられるフェイズ（開戦前夜・メインフェイズ・感想戦）。変えられなければ null。
  * 開戦前夜は、募集中（期限を延ばして募集を続ける）と開始待ちの両方。

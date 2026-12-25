@@ -47,7 +47,7 @@ import {
 import { draftArrowOrders } from "~/lib/result-map";
 import { useMessageStream } from "~/lib/use-message-stream";
 import type { GameRouteHandle } from "./games.$gameUuid";
-import { gamePageTitle } from "~/lib/site";
+import { gamePageMeta } from "~/lib/site";
 import type { Route } from "./+types/games.$gameUuid.orders";
 
 export const handle: GameRouteHandle = {
@@ -56,7 +56,7 @@ export const handle: GameRouteHandle = {
 };
 
 export function meta({ matches }: Route.MetaArgs) {
-  return [{ title: gamePageTitle(matches, "命令") }];
+  return gamePageMeta(matches, "orders", "命令");
 }
 
 const ORDER_PHASES: OrderPhaseKind[] = ["main", "retreat", "adjustment"];
