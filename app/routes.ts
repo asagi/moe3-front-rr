@@ -31,6 +31,8 @@ export default [
   ]),
   // AdSense の ads.txt（環境変数 ADSENSE_CLIENT から組み立てる）
   route("ads.txt", "routes/ads.txt.ts"),
+  // サイトマップ（終了した卓のページも載せる）
+  route("sitemap.xml", "routes/sitemap.xml.ts"),
   route("auth/discord", "routes/auth.discord.ts"),
   route("auth/discord/callback", "routes/auth.discord.callback.ts"),
   route("auth/logout", "routes/auth.logout.ts"),
