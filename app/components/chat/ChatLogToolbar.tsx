@@ -243,7 +243,7 @@ const PowerFilterMenu = ({
   const next: PowerFilterMode = and ? "or" : "and";
   return (
     <>
-      {/* 「AND ◯─ OR」のスイッチ。押すたびに切り替える */}
+      {/* 「OR ─◯ AND」のスイッチ。押すたびに切り替える（つまみが右なら AND） */}
       <button
         type="button"
         role="switch"
@@ -254,18 +254,18 @@ const PowerFilterMenu = ({
         // 切り替えたら選び直す（OR は全部チェック、AND は全部外した状態から）
         onClick={() => onChange({ ...NO_POWER_FILTER, mode: next })}
       >
-        <span className={styles.modeLabel} data-active={and} aria-hidden="true">
-          AND
-        </span>
-        <span className={styles.modeTrack} aria-hidden="true">
-          <span className={styles.modeKnob} />
-        </span>
         <span
           className={styles.modeLabel}
           data-active={!and}
           aria-hidden="true"
         >
           OR
+        </span>
+        <span className={styles.modeTrack} aria-hidden="true">
+          <span className={styles.modeKnob} />
+        </span>
+        <span className={styles.modeLabel} data-active={and} aria-hidden="true">
+          AND
         </span>
       </button>
       {/* どちらのときも、いまの絞り込み方の説明を出す（切り替えてもメニューの幅が変わらないように） */}
