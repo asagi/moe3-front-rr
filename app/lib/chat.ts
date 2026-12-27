@@ -430,7 +430,7 @@ export const chatPath = (
  * ログビューアーのフィルタで出し分ける発言の種類。
  * - system: システムメッセージ
  * - open: オープンチャンネルの発言（管理人発言・Ghost 発言を含む）
- * - private: 密談（内容が伏せられたものを含む）。自国がある画面では、自国が関わる密談だけ
+ * - private: 密談（内容が伏せられたものを含む）。自国（視点の国）がある画面では、自国が関わる密談だけ
  * - othersPrivate: 自国が関わらない密談（自国がある画面だけで分ける）
  * - personal: 独り言
  */
@@ -445,18 +445,18 @@ export const LOG_CATEGORIES: { value: LogCategory; label: string }[] = [
   { value: "personal", label: "独り言" },
 ];
 
-/** フィルタのメニューに出す名前。密談を自国の関与で分けるときは、private を「自分の密談」にする */
+/** フィルタのメニューに出す名前。密談を自国の関与で分けるときは、private を「自国の密談」にする */
 export const logCategoryLabel = (
   category: LogCategory,
   categories: readonly LogCategory[],
 ) =>
   category === "private" && categories.includes("othersPrivate")
-    ? "自分の密談"
+    ? "自国の密談"
     : (LOG_CATEGORIES.find((c) => c.value === category)?.label ?? category);
 
 /**
- * フィルタに出す種類。自国があれば、密談を「自分の密談」と「他国間の密談」に分ける
- * @param power 見ている人の担当国（第三者・管理人の視点・割り当て前は null）
+ * フィルタに出す種類。自国があれば、密談を「自国の密談」と「他国間の密談」に分ける
+ * @param power 基準にする国（チャンネル画面は見ている人の担当国、ログビューアーは視点の国。なければ null）
  */
 export const filterCategoriesFor = (
   categories: readonly LogCategory[],
@@ -506,9 +506,12 @@ export const couldRead = (m: ChatMessage, power: PowerCode) => {
 
 /** ログビューアーの絞り込み */
 export interface LogFilter {
-  /** 視点にする国（null なら絞らない） */
+  /**
+   * 視点にする国（null なら絞らない）。
+   * その国が関わらない密談は宛先だけ見せて本文を伏せ、他国の独り言は隠す（進行中にその国が見ていたとおり）
+   */
   pov: PowerCode | null;
-  /** 見ている人の担当国。指定すると、自国が関わらない密談を othersPrivate として隠し分ける */
+  /** 自国。指定すると、自国が関わらない密談を othersPrivate として隠し分ける（ログビューアーは視点の国） */
   self?: PowerCode | null;
   /** 出さない種類 */
   hidden: ReadonlySet<LogCategory>;
@@ -525,31 +528,41 @@ export const SENDER_FILTER_KEYS: SenderFilterKey[] = [...POWER_ORDER, "admin"];
 /** URL（?hidePowers=）で管理人を表す文字（国コードと重ならないもの） */
 const ADMIN_FILTER_CHAR = "x";
 
+/** 密談の本文を伏せる（宛先は残す） */
+const maskMessage = (m: ChatMessage): ChatMessage =>
+  m.kind === "masked" ? m : { ...m, kind: "masked", context: null };
+
 /** 視点とフィルタで発言を絞る */
 export const filterLog = (
   messages: ChatMessage[],
   { pov, self, hidden, hiddenPowers }: LogFilter,
 ) =>
-  messages.filter((m) => {
+  messages.flatMap((m): ChatMessage[] => {
     const category = logCategoryOf(m);
-    if (category == null) return false;
+    if (category == null) return [];
     const filterCategory =
       category === "private" && self != null && !couldRead(m, self)
         ? "othersPrivate"
         : category;
-    if (hidden.has(filterCategory)) return false;
+    if (hidden.has(filterCategory)) return [];
     if (hiddenPowers) {
-      if (m.sender_kind === "admin" && hiddenPowers.has("admin")) return false;
+      if (m.sender_kind === "admin" && hiddenPowers.has("admin")) return [];
       if (
         m.sender_kind === "power" &&
         m.sender != null &&
         hiddenPowers.has(m.sender)
       ) {
-        return false;
+        return [];
       }
     }
-    return pov == null || couldRead(m, pov);
+    if (pov == null || couldRead(m, pov)) return [m];
+    // 視点の国が読めなかった密談は、進行中にその国が見ていたとおり宛先だけ見せて本文を伏せる。
+    // 他国の独り言はその国には存在も分からなかったので隠す
+    return category === "private" ? [maskMessage(m)] : [];
   });
+
+/** URL の ?pov= で「指定なし」を表す値（デフォルトの視点がある人が、視点を外したとき） */
+export const POV_NONE = "none";
 
 /** URL の ?pov= を読む。不正なら null */
 export const parsePov = (value: string | null): PowerCode | null =>

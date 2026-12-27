@@ -17,9 +17,9 @@ import {
 } from "~/components/chat/ChatBoardPanel";
 import { ChatLogToolbar } from "~/components/chat/ChatLogToolbar";
 import {
-  type ChatSelf,
   type LogCategory,
   OPEN_CHANNEL_ID,
+  POV_NONE,
   appendMessage,
   boardPanelOf,
   assignedPowersOf,
@@ -43,7 +43,6 @@ import {
   streamConnectionKey,
 } from "~/lib/chat.server";
 import {
-  type GameDetail,
   POWERS,
   chatClosedPhaseLabel,
   isLiveSeason,
@@ -103,22 +102,6 @@ const adminViewAll = (context: Route.LoaderArgs["context"]) => {
 };
 
 /**
- * ログビューアーで自分の発言を見分けるための、見ている人。
- * 卓の参加者（視点変更中は切り替え先）だけ。終了した卓でも参加者なら返す
- */
-const viewerSelf = (
-  context: Route.LoaderArgs["context"],
-  game: GameDetail,
-): ChatSelf | null => {
-  const state = context.get(meContext);
-  if (state.kind !== "ok") return null;
-  const player = game.players.find(
-    (p) => p.user.discord_user_id === state.me.discord_user_id,
-  );
-  return player ? { power: player.power, username: state.me.username } : null;
-};
-
-/**
  * 参加者と管理者モード中の管理者にはチャンネル一覧を（参加者でない管理者はオープンチャンネルだけ）、
  * それ以外（第三者・終了した卓）と、書き込めないシーズン（終わったシーズン・撤退フェイズ・調整フェイズ）には、
  * 誰にでもログビューアーを出す。
@@ -145,8 +128,9 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       ...base,
       layout: "viewer" as const,
       messages,
-      // 自分の発言の枠線の色を変えるための、見ている人（参加者だけ。終了した卓も含む）
-      self: viewerSelf(context, game),
+      // 最初に選んでおく視点。終了していない卓（感想戦中も含む）の参加者は担当国（視点変更中は切り替え先）、
+      // それ以外（第三者・終了した卓）は指定なし（第三者として見る）
+      defaultPov: viewer.kind === "channels" ? viewer.power : null,
       // SSE で届いた発言も、担当国の割り当て後なら担当国の発言として出す
       assignedPowers: assignedPowersOf(game.players),
       // チャンネル一覧で見られる人か（シーズンが進んだらオープンチャンネルに移す）
@@ -375,7 +359,13 @@ const ChatLogViewer = ({
     },
   );
 
-  const pov = povEnabled ? parsePov(searchParams.get("pov")) : null;
+  // URL に視点がなければデフォルトの視点（参加者は担当国）。?pov=none なら指定なし
+  const povParam = searchParams.get("pov");
+  const pov = !povEnabled
+    ? null
+    : povParam == null
+      ? data.defaultPov
+      : parsePov(povParam);
   const hiddenParam = searchParams.get("hide");
   const hidden = useMemo(() => parseHidden(hiddenParam), [hiddenParam]);
   // 国ごとの表示（開戦前夜と感想戦は国で発言しないので使わない）
@@ -387,15 +377,14 @@ const ChatLogViewer = ({
     () => parseHiddenPowers(hiddenPowersParam),
     [hiddenPowersParam],
   );
-  // 参加者（終わったシーズン・終了した卓）なら、密談を「自分の密談」と「他国間の密談」に分ける
-  const selfPower = data.self?.power ?? null;
+  // 視点を選んでいれば、密談をその国の「自国の密談」と「他国間の密談」に分ける
   const categories: LogCategory[] = filterCategoriesFor(
     data.openOnly
       ? ["system", "open"]
       : personalVisible
         ? ["system", "open", "private", "personal"]
         : ["system", "open", "private"],
-    selfPower,
+    pov,
   );
 
   const updateParam = (key: string, value: string | null) =>
@@ -411,7 +400,7 @@ const ChatLogViewer = ({
 
   const visible = filterLog(messages, {
     pov,
-    self: selfPower,
+    self: pov,
     hidden,
     hiddenPowers,
   });
@@ -423,11 +412,15 @@ const ChatLogViewer = ({
   return (
     <>
       <ChatLogToolbar
+        faceType={faceType}
         pov={pov}
         povEnabled={povEnabled}
         hidden={hidden}
         categories={categories}
-        onPovChange={(p) => updateParam("pov", p)}
+        // デフォルトの視点は URL に入れない。デフォルトの視点がある人が指定なしを選んだら ?pov=none にする
+        onPovChange={(p) =>
+          updateParam("pov", p === data.defaultPov ? null : (p ?? POV_NONE))
+        }
         onHiddenChange={(h) => updateParam("hide", serializeHidden(h))}
         hiddenPowers={hiddenPowers}
         onHiddenPowersChange={
@@ -460,7 +453,7 @@ const ChatLogViewer = ({
         <ChatLogList
           messages={visible}
           faceType={faceType}
-          self={data.self}
+          pov={pov}
           emptyText={
             narrowed && messages.length > 0
               ? "視点・フィルタの条件に合う発言はありません"

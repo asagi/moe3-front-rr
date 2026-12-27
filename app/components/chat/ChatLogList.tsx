@@ -3,9 +3,7 @@ import { AdminImage, PowerImage } from "~/components/power-image/PowerImage";
 import { UserAvatar } from "~/components/user-avatar/UserAvatar";
 import {
   type ChatMessage,
-  type ChatSelf,
   isGhost,
-  isMine,
   logCategoryOf,
   recipientsOf,
   senderName,
@@ -13,6 +11,7 @@ import {
 import {
   type GameRegulation,
   POWER_LABELS,
+  type PowerCode,
   formatMonthDayJa,
 } from "~/lib/game";
 import {
@@ -31,8 +30,8 @@ export interface ChatLogListProps {
   faceType: GameRegulation["face_type"];
   /** 何も出すものがないときの文言 */
   emptyText?: string;
-  /** 見ている人（参加者なら、自分のオープンチャンネルの発言の枠線の色を変える）。参加者でなければ null */
-  self?: ChatSelf | null;
+  /** 視点の国。その国の発言は、チャンネル画面の自分の発言と同じく右に寄せる。指定なしなら null */
+  pov?: PowerCode | null;
 }
 
 /**
@@ -43,7 +42,7 @@ export const ChatLogList = ({
   messages,
   faceType,
   emptyText = "このシーズンの発言はまだありません",
-  self = null,
+  pov = null,
 }: ChatLogListProps) => {
   if (messages.length === 0) {
     return <p className={styles.empty}>{emptyText}</p>;
@@ -74,7 +73,7 @@ export const ChatLogList = ({
               <LogItem
                 message={m}
                 faceType={faceType}
-                self={self}
+                pov={pov}
                 // 同じ人が同じ宛先に続けて発言したら、2 つ目からはアイコンと名前を省く
                 continued={
                   !newDay && prev != null && groupKey(prev) === groupKey(m)
@@ -98,23 +97,25 @@ const groupKey = (m: ChatMessage) =>
     recipientsOf(m).join(""),
   ].join(":");
 
-/** 発言者名の行（密談は宛先も出す） */
-const headLabel = (m: ChatMessage, name: string) => {
-  if (logCategoryOf(m) !== "private") return name;
-  return `${name} to: ${recipientsOf(m)
+/** 密談の宛先（「オーストリア、フランス」） */
+const recipientsLabel = (m: ChatMessage) =>
+  recipientsOf(m)
     .map((c) => POWER_LABELS[c])
-    .join("、")}`;
-};
+    .join("、");
+
+/** 発言者名の行（密談は宛先も出す） */
+const headLabel = (m: ChatMessage, name: string) =>
+  logCategoryOf(m) === "private" ? `${name} to: ${recipientsLabel(m)}` : name;
 
 const LogItem = ({
   message: m,
   faceType,
-  self,
+  pov,
   continued,
 }: {
   message: ChatMessage;
   faceType: GameRegulation["face_type"];
-  self: ChatSelf | null;
+  pov: PowerCode | null;
   continued: boolean;
 }) => {
   const time = (
@@ -128,13 +129,60 @@ const LogItem = ({
   }
 
   const category = logCategoryOf(m);
+  const mine = pov != null && m.sender_kind === "power" && m.sender === pov;
   const bubbleClass = [
     styles.bubble,
     category === "private" ? styles.private : "",
     category === "personal" ? styles.personal : "",
-    category === "open" && self && isMine(m, self) ? styles.mine : "",
+    category === "open" && mine ? styles.mine : "",
     isGhost(m) ? styles.ghost : "",
   ].join(" ");
+  const bubble = (srLabel: string) =>
+    m.kind === "masked" ? (
+      <p className={bubbleClass}>
+        {srLabel && <span className="sr-only">{srLabel}</span>}
+        <span aria-hidden="true">……</span>
+        <span className="sr-only">（内容は非公開）</span>
+      </p>
+    ) : (
+      <p className={bubbleClass}>
+        {srLabel && <span className="sr-only">{srLabel}</span>}
+        <ProvinceText text={m.context ?? ""} />
+      </p>
+    );
+
+  if (mine) {
+    // 視点の国の発言は、チャンネル画面の自分の発言と同じくアイコンと名前を出さずに右へ寄せる（時刻は左下）。
+    // 密談は吹き出しの上に宛先を、独り言は「独り言」と出す
+    const head =
+      category === "private"
+        ? `to: ${recipientsLabel(m)}`
+        : category === "personal"
+          ? "独り言"
+          : null;
+    return (
+      <li
+        className={`${styles.item} ${styles.mineItem} ${continued ? styles.continued : ""}`}
+      >
+        {time}
+        <div className={styles.mineBody}>
+          {head && !continued && (
+            <span className={styles.head} aria-hidden="true">
+              {head}
+            </span>
+          )}
+          {bubble(
+            category === "personal"
+              ? `${name}（独り言）: `
+              : head
+                ? `${name} ${head}: `
+                : `${name}: `,
+          )}
+        </div>
+      </li>
+    );
+  }
+
   const label = headLabel(m, name);
   return (
     <li className={`${styles.item} ${continued ? styles.continued : ""}`}>
@@ -155,16 +203,7 @@ const LogItem = ({
           </span>
         )}
         <div className={styles.bubbleRow}>
-          {m.kind === "masked" ? (
-            <p className={bubbleClass}>
-              <span aria-hidden="true">……</span>
-              <span className="sr-only">（内容は非公開）</span>
-            </p>
-          ) : (
-            <p className={bubbleClass}>
-              <ProvinceText text={m.context ?? ""} />
-            </p>
-          )}
+          {bubble("")}
           {time}
         </div>
       </div>

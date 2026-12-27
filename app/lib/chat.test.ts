@@ -111,7 +111,7 @@ describe("filterLog（他国間の密談）", () => {
     ).toEqual(["01", "02", "03"]);
   });
 
-  it("自分の密談だけを隠す", () => {
+  it("自国の密談だけを隠す", () => {
     expect(
       ids(
         filterLog(messages, {
@@ -133,6 +133,27 @@ describe("filterLog（他国間の密談）", () => {
         }),
       ),
     ).toEqual(["01", "02", "03", "04", "05"]);
+  });
+
+  it("視点の国が関わらない密談は本文を伏せ、他国の独り言は隠す", () => {
+    const list = filterLog(
+      [
+        ...messages,
+        msg("06", { kind: "personal", sender: "g" }),
+        msg("07", { kind: "personal", sender: "e" }),
+      ],
+      { pov: "g", self: "g", hidden: new Set() },
+    );
+    expect(ids(list)).toEqual(["01", "02", "03", "04", "05", "06"]);
+    expect(list.map((m) => m.kind)).toEqual([
+      "public",
+      "confidential",
+      "confidential",
+      "masked",
+      "masked",
+      "personal",
+    ]);
+    expect(list[4]).toMatchObject({ context: null, recipients: ["f"] });
   });
 });
 

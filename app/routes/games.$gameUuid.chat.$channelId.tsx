@@ -396,7 +396,7 @@ export default function GameChatChannel({ loaderData }: Route.ComponentProps) {
   const visible = filterEnabled
     ? filterLog(messages, { pov: null, self: self.power, hidden, hiddenPowers })
     : messages;
-  // 担当国があれば、密談を「自分の密談」と「他国間の密談」に分ける
+  // 担当国があれば、密談を「自国の密談」と「他国間の密談」に分ける
   const filterCategories = filterCategoriesFor(
     OPEN_FILTER_CATEGORIES,
     self.power,

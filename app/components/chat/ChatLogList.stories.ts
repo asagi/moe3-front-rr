@@ -157,11 +157,16 @@ export const Notices: Story = {
   },
 };
 
-/** 参加者（フランス）が見たログ。自分のオープンチャンネルの発言だけ枠線の色を変える */
+/** フランスの視点。フランスの発言は右に寄せ、オープンチャンネルの発言は枠線の色を変える */
 export const Mine: Story = {
-  args: { self: { power: "f", username: "asagix" } },
+  args: { pov: "f" },
   play: async ({ canvasElement }) => {
-    const bubble = within(canvasElement).getByText("フランスです。皆さんよろしく。");
+    const bubble = within(canvasElement).getByText(/フランスです。皆さんよろしく。/, { selector: "p" });
     await expect(getComputedStyle(bubble).borderTopColor).toBe("rgb(108, 123, 217)");
+    // アイコンを出さず、右に寄せる
+    const item = bubble.closest("li")!;
+    await expect(item.querySelector("img")).toBeNull();
+    const itemRect = item.getBoundingClientRect();
+    await expect(itemRect.right - bubble.getBoundingClientRect().right).toBeLessThan(40);
   },
 };

@@ -119,6 +119,55 @@
   font-size: 11px;
 }
 
+/* 視点の国の画像のタイル（4 列 × 2 段、先頭は「指定なし」） */
+.povChoices {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+
+.povChoice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  cursor: pointer;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  padding: 4px 2px;
+  font-size: 11px;
+  /* 「オーストリア」も 1 行に収める */
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .povChoice:hover {
+    background-color: var(--color-gray-100);
+  }
+}
+
+.povChoice[data-checked="true"] {
+  border-color: var(--color-brand);
+  background-color: #eef0fe;
+}
+
+.povChoice:has(input:focus-visible) {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+/* 「指定なし」のタイルの絵（国の画像と同じ大きさの枠に目のアイコン） */
+.povNone {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border: 1px dashed var(--color-gray-300);
+  border-radius: 4px;
+  width: 40px;
+  height: 40px;
+  color: var(--color-gray-500);
+}
+
 /* フィルタの種類と発言者（国・管理人）の区切り */
 .menuDivider {
   margin: 6px 0;
@@ -232,7 +281,24 @@
   color: #fff;
 }
 
-/* 見ている人自身のオープンチャンネルの発言（チャンネル画面の自分の発言と同じ枠線の色） */
+/* 視点の国の発言（チャンネル画面の自分の発言と同じく、アイコンなしで右寄せ、時刻は左下） */
+.mineItem {
+  justify-content: flex-end;
+  align-items: flex-end;
+  gap: 6px;
+  padding-right: 8px;
+  padding-left: 48px;
+}
+
+.mineBody {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* 視点の国のオープンチャンネルの発言（チャンネル画面の自分の発言と同じ枠線の色） */
 .mine {
   border-color: #6c7bd9;
 }

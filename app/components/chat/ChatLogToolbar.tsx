@@ -6,10 +6,18 @@ import {
   SENDER_FILTER_KEYS,
   type SenderFilterKey,
 } from "~/lib/chat";
-import { POWERS, POWER_LABELS, type PowerCode } from "~/lib/game";
+import { PowerImage } from "~/components/power-image/PowerImage";
+import {
+  type GameRegulation,
+  POWERS,
+  POWER_LABELS,
+  type PowerCode,
+} from "~/lib/game";
 import styles from "./ChatLog.module.css";
 
 export interface ChatLogToolbarProps {
+  /** 視点のメニューとボタンに出す国の画像の種類（視点変更を使うときだけ要る） */
+  faceType?: GameRegulation["face_type"];
   /** 視点にしている国（null なら指定なし） */
   pov?: PowerCode | null;
   /** 視点変更を使えるか（開戦前夜・感想戦は国ごとの密談がないので使えない） */
@@ -38,6 +46,7 @@ export interface ChatLogToolbarProps {
 
 /** ログビューアーの上のツールバー（視点変更とフィルタ）。オープンチャンネルではフィルタだけを使う */
 export const ChatLogToolbar = ({
+  faceType = "girls",
   pov = null,
   povEnabled = false,
   hidden,
@@ -100,7 +109,12 @@ export const ChatLogToolbar = ({
           controls={open === "pov" ? panelId : undefined}
           onClick={() => toggle("pov")}
         >
-          <EyeIcon />
+          {/* 視点を選んでいるあいだは、目のアイコンの代わりにその国の画像を出す */}
+          {activePov ? (
+            <PowerImage faceType={faceType} code={activePov} size={28} />
+          ) : (
+            <EyeIcon />
+          )}
         </ToolButton>
       )}
       <ToolButton
@@ -127,22 +141,37 @@ export const ChatLogToolbar = ({
             視点
           </p>
           <p className={styles.menuNote}>
-            選んだ国が進行中に読めなかった発言を隠します
+            選んだ国が進行中に見ていたとおりに表示します
           </p>
-          {[{ code: null, label: "指定なし" }, ...POWERS].map((p) => (
-            <label key={p.code ?? "none"} className={styles.menuItem}>
-              <input
-                type="radio"
-                name={`${panelId}-pov`}
-                checked={activePov === p.code}
-                onChange={() => {
-                  onPovChange(p.code);
-                  setOpen(null);
-                }}
-              />
-              {p.label}
-            </label>
-          ))}
+          {/* 国の画像のタイルで選ぶ（先頭は「指定なし」） */}
+          <div className={styles.povChoices}>
+            {[{ code: null, label: "指定なし" }, ...POWERS].map((p) => (
+              <label
+                key={p.code ?? "none"}
+                className={styles.povChoice}
+                data-checked={activePov === p.code}
+              >
+                <input
+                  type="radio"
+                  className="sr-only"
+                  name={`${panelId}-pov`}
+                  checked={activePov === p.code}
+                  onChange={() => {
+                    onPovChange(p.code);
+                    setOpen(null);
+                  }}
+                />
+                {p.code ? (
+                  <PowerImage faceType={faceType} code={p.code} size={40} />
+                ) : (
+                  <span className={styles.povNone} aria-hidden="true">
+                    <EyeIcon />
+                  </span>
+                )}
+                <span>{p.label}</span>
+              </label>
+            ))}
+          </div>
         </div>
       )}
       {open === "filter" && (
