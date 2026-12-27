@@ -209,7 +209,6 @@ export const ChatLogToolbar = ({
               <hr className={styles.menuDivider} />
               <PowerFilterMenu
                 filter={powerFilter}
-                name={`${panelId}-power-mode`}
                 onChange={onPowerFilterChange}
               />
             </>
@@ -228,12 +227,6 @@ export const ChatLogToolbar = ({
   );
 };
 
-/** 絞り込み方のラジオボタンの項目 */
-const POWER_FILTER_MODES: { value: PowerFilterMode; label: string }[] = [
-  { value: "or", label: "どれかの国（OR）" },
-  { value: "and", label: "すべての国（AND）" },
-];
-
 /**
  * フィルタの国の項目。
  * OR はチェックした国のどれかが発言者の発言を出し（最初は全部チェック）、
@@ -241,39 +234,46 @@ const POWER_FILTER_MODES: { value: PowerFilterMode; label: string }[] = [
  */
 const PowerFilterMenu = ({
   filter,
-  name,
   onChange,
 }: {
   filter: PowerFilter;
-  name: string;
   onChange: (filter: PowerFilter) => void;
 }) => {
   const and = filter.mode === "and";
+  const next: PowerFilterMode = and ? "or" : "and";
   return (
     <>
-      <div
-        className={styles.menuModes}
-        role="radiogroup"
-        aria-label="国の絞り込み方"
+      {/* 「AND ◯─ OR」のスイッチ。押すたびに切り替える */}
+      <button
+        type="button"
+        role="switch"
+        aria-checked={and}
+        aria-label="AND で絞り込む"
+        className={styles.modeSwitch}
+        data-mode={filter.mode}
+        // 切り替えたら選び直す（OR は全部チェック、AND は全部外した状態から）
+        onClick={() => onChange({ ...NO_POWER_FILTER, mode: next })}
       >
-        {POWER_FILTER_MODES.map((m) => (
-          <label key={m.value} className={styles.menuMode}>
-            <input
-              type="radio"
-              name={name}
-              checked={filter.mode === m.value}
-              // 切り替えたら選び直す（OR は全部チェック、AND は全部外した状態から）
-              onChange={() => onChange({ ...NO_POWER_FILTER, mode: m.value })}
-            />
-            {m.label}
-          </label>
-        ))}
-      </div>
-      {and && (
-        <p className={styles.menuNote}>
-          選んだ国が全員関わる発言（発言者か宛先）だけを出します
-        </p>
-      )}
+        <span className={styles.modeLabel} data-active={and} aria-hidden="true">
+          AND
+        </span>
+        <span className={styles.modeTrack} aria-hidden="true">
+          <span className={styles.modeKnob} />
+        </span>
+        <span
+          className={styles.modeLabel}
+          data-active={!and}
+          aria-hidden="true"
+        >
+          OR
+        </span>
+      </button>
+      {/* どちらのときも、いまの絞り込み方の説明を出す（切り替えてもメニューの幅が変わらないように） */}
+      <p className={styles.menuNote}>
+        {and
+          ? "選んだ国が全員関わる発言だけを出します"
+          : "選んだ国のどれかが発言者の発言を出します"}
+      </p>
       <div className={styles.menuGrid}>
         {SENDER_FILTER_KEYS.map((key) => {
           // 管理人は密談の宛先にならないので、AND では選べない

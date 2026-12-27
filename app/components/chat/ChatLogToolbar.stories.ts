@@ -92,8 +92,8 @@ export const HidePower: Story = {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: "フィルタ" }));
     await expect(
-      canvas.getByRole("radio", { name: "どれかの国（OR）" }),
-    ).toBeChecked();
+      canvas.getByRole("switch", { name: "AND で絞り込む" }),
+    ).not.toBeChecked();
     await userEvent.click(canvas.getByRole("checkbox", { name: "ドイツ" }));
     await expect(args.onPowerFilterChange).toHaveBeenCalledWith({
       mode: "or",
@@ -137,7 +137,7 @@ export const SwitchToAnd: Story = {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: "フィルタ" }));
     await userEvent.click(
-      canvas.getByRole("radio", { name: "すべての国（AND）" }),
+      canvas.getByRole("switch", { name: "AND で絞り込む" }),
     );
     await expect(args.onPowerFilterChange).toHaveBeenCalledWith({
       mode: "and",
