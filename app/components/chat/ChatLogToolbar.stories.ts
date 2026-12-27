@@ -2,6 +2,8 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { expect, fn, userEvent, within } from "storybook/test";
 
+import { NO_POWER_FILTER } from "~/lib/chat";
+
 import { ChatLogToolbar } from "./ChatLogToolbar";
 
 const meta = {
@@ -83,30 +85,94 @@ export const OffGameSeason: Story = {
   },
 };
 
-/** フィルタで国ごと（と管理人）に表示・非表示を切り替える（発言者で隠す） */
+/** フィルタで国ごと（と管理人）に表示・非表示を切り替える（OR：発言者で隠す） */
 export const HidePower: Story = {
-  args: { hiddenPowers: new Set(), onHiddenPowersChange: fn() },
+  args: { powerFilter: NO_POWER_FILTER, onPowerFilterChange: fn() },
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: "フィルタ" }));
+    await expect(
+      canvas.getByRole("radio", { name: "どれかの国（OR）" }),
+    ).toBeChecked();
     await userEvent.click(canvas.getByRole("checkbox", { name: "ドイツ" }));
-    await expect(args.onHiddenPowersChange).toHaveBeenCalledWith(
-      new Set(["g"]),
-    );
+    await expect(args.onPowerFilterChange).toHaveBeenCalledWith({
+      mode: "or",
+      hidden: new Set(["g"]),
+      included: new Set(),
+    });
     // 管理人発言も、国と同じく末尾のチェックで隠せる
     await userEvent.click(canvas.getByRole("checkbox", { name: "管理人" }));
-    await expect(args.onHiddenPowersChange).toHaveBeenLastCalledWith(
-      new Set(["admin"]),
-    );
+    await expect(args.onPowerFilterChange).toHaveBeenLastCalledWith({
+      mode: "or",
+      hidden: new Set(["admin"]),
+      included: new Set(),
+    });
   },
 };
 
 /** 国を隠しているときは、フィルタのボタンを絞り込み中の色にする */
 export const PowerHidden: Story = {
-  args: { hiddenPowers: new Set(["e", "g"]), onHiddenPowersChange: fn() },
+  args: {
+    powerFilter: {
+      mode: "or",
+      hidden: new Set(["e", "g"]),
+      included: new Set(),
+    },
+    onPowerFilterChange: fn(),
+  },
   play: async ({ canvasElement }) => {
     await expect(
       within(canvasElement).getByRole("button", { name: "フィルタ" }),
     ).toHaveAttribute("aria-pressed", "true");
+  },
+};
+
+/** AND に切り替えると、全部外した状態から選び直す */
+export const SwitchToAnd: Story = {
+  args: {
+    powerFilter: { mode: "or", hidden: new Set(["e"]), included: new Set() },
+    onPowerFilterChange: fn(),
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "フィルタ" }));
+    await userEvent.click(
+      canvas.getByRole("radio", { name: "すべての国（AND）" }),
+    );
+    await expect(args.onPowerFilterChange).toHaveBeenCalledWith({
+      mode: "and",
+      hidden: new Set(),
+      included: new Set(),
+    });
+  },
+};
+
+/** AND：選んだ国が全員関わる発言だけを出す（管理人は選べない） */
+export const AndMode: Story = {
+  args: {
+    powerFilter: { mode: "and", hidden: new Set(), included: new Set(["g"]) },
+    onPowerFilterChange: fn(),
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByRole("button", { name: "フィルタ" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(canvas.getByRole("button", { name: "フィルタ" }));
+    await expect(
+      canvas.getByRole("checkbox", { name: "ドイツ" }),
+    ).toBeChecked();
+    await expect(
+      canvas.getByRole("checkbox", { name: "フランス" }),
+    ).not.toBeChecked();
+    await expect(
+      canvas.getByRole("checkbox", { name: "管理人" }),
+    ).toBeDisabled();
+    await userEvent.click(canvas.getByRole("checkbox", { name: "フランス" }));
+    await expect(args.onPowerFilterChange).toHaveBeenCalledWith({
+      mode: "and",
+      hidden: new Set(),
+      included: new Set(["g", "f"]),
+    });
   },
 };

@@ -515,8 +515,8 @@ export interface LogFilter {
   self?: PowerCode | null;
   /** 出さない種類 */
   hidden: ReadonlySet<LogCategory>;
-  /** 出さない発言者（国はその国が発言者の発言を、"admin" は管理人発言を隠す。システムメッセージは常に出す） */
-  hiddenPowers?: ReadonlySet<SenderFilterKey>;
+  /** 国での絞り込み（システムメッセージは常に出す） */
+  powerFilter?: PowerFilter;
 }
 
 /** フィルタで隠せる発言者（7 か国と管理人） */
@@ -528,6 +528,56 @@ export const SENDER_FILTER_KEYS: SenderFilterKey[] = [...POWER_ORDER, "admin"];
 /** URL（?hidePowers=）で管理人を表す文字（国コードと重ならないもの） */
 const ADMIN_FILTER_CHAR = "x";
 
+/**
+ * 国での絞り込み方。
+ * - or: チェックした国のどれかが発言者の発言を出す（外した国が発言者の発言を隠す）
+ * - and: チェックした国が全員関わっている（発言者か宛先の）発言だけを出す
+ */
+export type PowerFilterMode = "or" | "and";
+
+/** 国での絞り込み */
+export interface PowerFilter {
+  mode: PowerFilterMode;
+  /** OR のときに隠す発言者（国はその国が発言者の発言を、"admin" は管理人発言を隠す） */
+  hidden: ReadonlySet<SenderFilterKey>;
+  /** AND のときに、全員が関わっている発言だけを出す国（空なら絞らない） */
+  included: ReadonlySet<PowerCode>;
+}
+
+/** 絞り込まない国のフィルタ */
+export const NO_POWER_FILTER: PowerFilter = {
+  mode: "or",
+  hidden: new Set(),
+  included: new Set(),
+};
+
+/** 国のフィルタを URL に持つクエリの名前（?powerMode=and&powers=gf、OR は ?hidePowers=eg） */
+export const POWER_FILTER_PARAMS = ["powerMode", "powers", "hidePowers"];
+
+/** 国のフィルタで絞り込んでいるか */
+export const isPowerFiltering = (f: PowerFilter) =>
+  f.mode === "or" ? f.hidden.size > 0 : f.included.size > 0;
+
+/** 国のフィルタに合う発言か。システムメッセージは常に出す */
+const matchesPowerFilter = (m: ChatMessage, f: PowerFilter) => {
+  if (m.sender_kind === "system") return true;
+  if (f.mode === "or") {
+    if (m.sender_kind === "admin") return !f.hidden.has("admin");
+    return !(
+      m.sender_kind === "power" &&
+      m.sender != null &&
+      f.hidden.has(m.sender)
+    );
+  }
+  if (f.included.size === 0) return true;
+  // 関わっている国は発言者と宛先（公開発言は発言者だけ。管理人発言・ユーザー発言は国が関わらない）
+  const involved =
+    m.sender_kind === "power" && m.sender != null
+      ? [m.sender, ...(m.recipients ?? [])]
+      : [];
+  return [...f.included].every((p) => involved.includes(p));
+};
+
 /** 密談の本文を伏せる（宛先は残す） */
 const maskMessage = (m: ChatMessage): ChatMessage =>
   m.kind === "masked" ? m : { ...m, kind: "masked", context: null };
@@ -535,7 +585,7 @@ const maskMessage = (m: ChatMessage): ChatMessage =>
 /** 視点とフィルタで発言を絞る */
 export const filterLog = (
   messages: ChatMessage[],
-  { pov, self, hidden, hiddenPowers }: LogFilter,
+  { pov, self, hidden, powerFilter }: LogFilter,
 ) =>
   messages.flatMap((m): ChatMessage[] => {
     const category = logCategoryOf(m);
@@ -545,16 +595,7 @@ export const filterLog = (
         ? "othersPrivate"
         : category;
     if (hidden.has(filterCategory)) return [];
-    if (hiddenPowers) {
-      if (m.sender_kind === "admin" && hiddenPowers.has("admin")) return [];
-      if (
-        m.sender_kind === "power" &&
-        m.sender != null &&
-        hiddenPowers.has(m.sender)
-      ) {
-        return [];
-      }
-    }
+    if (powerFilter && !matchesPowerFilter(m, powerFilter)) return [];
     if (pov == null || couldRead(m, pov)) return [m];
     // 視点の国が読めなかった密談は、進行中にその国が見ていたとおり宛先だけ見せて本文を伏せる。
     // 他国の独り言はその国には存在も分からなかったので隠す
@@ -600,6 +641,40 @@ export const serializeHiddenPowers = (hidden: ReadonlySet<SenderFilterKey>) => {
     k === "admin" ? ADMIN_FILTER_CHAR : k,
   );
   return list.length > 0 ? list.join("") : null;
+};
+
+/** URL の ?powers=gf（AND で選んだ国のコードをつないだもの）を読む。知らない値は捨てる */
+const parsePowers = (value: string | null): Set<PowerCode> =>
+  new Set(
+    [...(value ?? "")].filter((c): c is PowerCode =>
+      POWER_ORDER.includes(c as PowerCode),
+    ),
+  );
+
+/** URL のクエリから国のフィルタを読む */
+export const parsePowerFilter = (params: URLSearchParams): PowerFilter =>
+  params.get("powerMode") === "and"
+    ? {
+        mode: "and",
+        hidden: new Set(),
+        included: parsePowers(params.get("powers")),
+      }
+    : {
+        mode: "or",
+        hidden: parseHiddenPowers(params.get("hidePowers")),
+        included: new Set(),
+      };
+
+/** 国のフィルタを URL に入れる値（POWER_FILTER_PARAMS のそれぞれ。null なら消す） */
+export const powerFilterParams = (
+  f: PowerFilter,
+): Record<string, string | null> => {
+  const included = POWER_ORDER.filter((p) => f.included.has(p)).join("");
+  return {
+    powerMode: f.mode === "and" ? "and" : null,
+    powers: f.mode === "and" && included ? included : null,
+    hidePowers: f.mode === "or" ? serializeHiddenPowers(f.hidden) : null,
+  };
 };
 
 /** ?hide= に入れる値（並びはメニューの順）。何も隠さなければ null */

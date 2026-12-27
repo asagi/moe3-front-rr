@@ -46,10 +46,13 @@ import {
   isMine,
   isShownInChannel,
   parseChannelId,
+  NO_POWER_FILTER,
+  POWER_FILTER_PARAMS,
+  isPowerFiltering,
   parseHidden,
-  parseHiddenPowers,
+  parsePowerFilter,
+  powerFilterParams,
   serializeHidden,
-  serializeHiddenPowers,
   withAssignedPowers,
 } from "~/lib/chat";
 import {
@@ -99,7 +102,7 @@ const OPEN_FILTER_CATEGORIES: LogCategory[] = [
   "personal",
 ];
 
-/** フィルタを変えただけ（?hide= と ?hidePowers= の変化だけ）なら、データを取り直さない */
+/** フィルタを変えただけ（?hide= と国の絞り込みの変化だけ）なら、データを取り直さない */
 export function shouldRevalidate({
   currentUrl,
   nextUrl,
@@ -110,7 +113,7 @@ export function shouldRevalidate({
     const strip = (url: URL) => {
       const params = new URLSearchParams(url.search);
       params.delete("hide");
-      params.delete("hidePowers");
+      for (const key of POWER_FILTER_PARAMS) params.delete(key);
       params.sort();
       return params.toString();
     };
@@ -380,13 +383,14 @@ export default function GameChatChannel({ loaderData }: Route.ComponentProps) {
   const [searchParams, setSearchParams] = useSearchParams();
   const hiddenParam = filterEnabled ? searchParams.get("hide") : null;
   const hidden = useMemo(() => parseHidden(hiddenParam), [hiddenParam]);
-  // 国ごとの表示（?hidePowers=eg）
-  const hiddenPowersParam = filterEnabled
-    ? searchParams.get("hidePowers")
-    : null;
-  const hiddenPowers = useMemo(
-    () => parseHiddenPowers(hiddenPowersParam),
-    [hiddenPowersParam],
+  // 国での絞り込み（OR は ?hidePowers=eg、AND は ?powerMode=and&powers=gf）
+  const powerFilterKey = POWER_FILTER_PARAMS.map((k) =>
+    searchParams.get(k),
+  ).join("|");
+  const powerFilter = useMemo(
+    () => (filterEnabled ? parsePowerFilter(searchParams) : NO_POWER_FILTER),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 国の絞り込みのクエリが変わったときだけ読み直す
+    [filterEnabled, powerFilterKey],
   );
   // フィルタで隠した盤面編集の通知も見るので、フィルタの前のメッセージで出す
   const defeatedIds = useMemo(
@@ -394,7 +398,7 @@ export default function GameChatChannel({ loaderData }: Route.ComponentProps) {
     [messages, loaderData.eliminatedPowers],
   );
   const visible = filterEnabled
-    ? filterLog(messages, { pov: null, self: self.power, hidden, hiddenPowers })
+    ? filterLog(messages, { pov: null, self: self.power, hidden, powerFilter })
     : messages;
   // 担当国があれば、密談を「自国の密談」と「他国間の密談」に分ける
   const filterCategories = filterCategoriesFor(
@@ -402,17 +406,22 @@ export default function GameChatChannel({ loaderData }: Route.ComponentProps) {
     self.power,
   );
   const filtering =
-    filterCategories.some((c) => hidden.has(c)) || hiddenPowers.size > 0;
-  const updateParam = (key: string, value: string | null) =>
+    filterCategories.some((c) => hidden.has(c)) ||
+    isPowerFiltering(powerFilter);
+  const updateParams = (values: Record<string, string | null>) =>
     setSearchParams(
       (prev) => {
         const params = new URLSearchParams(prev);
-        if (value == null) params.delete(key);
-        else params.set(key, value);
+        for (const [key, value] of Object.entries(values)) {
+          if (value == null) params.delete(key);
+          else params.set(key, value);
+        }
         return params;
       },
       { replace: true, preventScrollReset: true },
     );
+  const updateParam = (key: string, value: string | null) =>
+    updateParams({ [key]: value });
   const updateHidden = (next: Set<LogCategory>) =>
     updateParam("hide", serializeHidden(next));
   // 密談・独り言を押したときに開くチャンネル（今見ているシーズンのまま）。
@@ -667,10 +676,8 @@ export default function GameChatChannel({ loaderData }: Route.ComponentProps) {
                 hidden={hidden}
                 categories={filterCategories}
                 onHiddenChange={updateHidden}
-                hiddenPowers={hiddenPowers}
-                onHiddenPowersChange={(h) =>
-                  updateParam("hidePowers", serializeHiddenPowers(h))
-                }
+                powerFilter={powerFilter}
+                onPowerFilterChange={(f) => updateParams(powerFilterParams(f))}
               />
             )}
             {loaderData.boardPanel && (

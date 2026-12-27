@@ -5,6 +5,8 @@ import {
   defeatedPersonalIds,
   filterCategoriesFor,
   filterLog,
+  parsePowerFilter,
+  powerFilterParams,
   firstUnreadOf,
 } from "~/lib/chat";
 
@@ -154,6 +156,72 @@ describe("filterLog（他国間の密談）", () => {
       "personal",
     ]);
     expect(list[4]).toMatchObject({ context: null, recipients: ["f"] });
+  });
+});
+
+describe("filterLog（国の絞り込み）", () => {
+  const messages = [
+    msg("01", { kind: "system", sender: null, sender_kind: "system" }),
+    msg("02", { sender: "g" }),
+    msg("03", { kind: "confidential", sender: "g", recipients: ["f"] }),
+    msg("04", { kind: "confidential", sender: "e", recipients: ["g", "f"] }),
+    msg("05", { kind: "masked", sender: "e", recipients: ["g"] }),
+    msg("06", { sender: null, sender_kind: "admin" }),
+    msg("07", { kind: "personal", sender: "g" }),
+  ];
+  const ids = (list: ChatMessage[]) => list.map((m) => m.message_uuid);
+  const run = (powerFilter: Parameters<typeof filterLog>[1]["powerFilter"]) =>
+    ids(filterLog(messages, { pov: null, hidden: new Set(), powerFilter }));
+
+  it("OR は外した国が発言者の発言を隠す（システムメッセージは常に出す）", () => {
+    expect(
+      run({ mode: "or", hidden: new Set(["g", "admin"]), included: new Set() }),
+    ).toEqual(["01", "04", "05"]);
+  });
+
+  it("AND は選んだ国が全員関わる（発言者か宛先の）発言だけを出す", () => {
+    expect(
+      run({ mode: "and", hidden: new Set(), included: new Set(["g", "f"]) }),
+    ).toEqual(["01", "03", "04"]);
+    // 1 か国なら、その国の公開発言・独り言と、その国が宛先の密談も出る（管理人発言は出ない）
+    expect(
+      run({ mode: "and", hidden: new Set(), included: new Set(["g"]) }),
+    ).toEqual(["01", "02", "03", "04", "05", "07"]);
+  });
+
+  it("AND で国を選んでいなければ絞らない", () => {
+    expect(
+      run({ mode: "and", hidden: new Set(), included: new Set() }),
+    ).toEqual(["01", "02", "03", "04", "05", "06", "07"]);
+  });
+});
+
+describe("parsePowerFilter / powerFilterParams", () => {
+  it("OR は ?hidePowers=、AND は ?powerMode=and&powers= で持つ", () => {
+    const or = parsePowerFilter(new URLSearchParams("hidePowers=gx"));
+    expect(or).toEqual({
+      mode: "or",
+      hidden: new Set(["g", "admin"]),
+      included: new Set(),
+    });
+    expect(powerFilterParams(or)).toEqual({
+      powerMode: null,
+      powers: null,
+      hidePowers: "gx",
+    });
+    const and = parsePowerFilter(
+      new URLSearchParams("powerMode=and&powers=gfz&hidePowers=e"),
+    );
+    expect(and).toEqual({
+      mode: "and",
+      hidden: new Set(),
+      included: new Set(["f", "g"]),
+    });
+    expect(powerFilterParams(and)).toEqual({
+      powerMode: "and",
+      powers: "fg",
+      hidePowers: null,
+    });
   });
 });
 

@@ -27,11 +27,14 @@ import {
   filterCategoriesFor,
   filterLog,
   groupChannelId,
+  NO_POWER_FILTER,
+  POWER_FILTER_PARAMS,
+  isPowerFiltering,
   parseHidden,
-  parseHiddenPowers,
+  parsePowerFilter,
   parsePov,
+  powerFilterParams,
   serializeHidden,
-  serializeHiddenPowers,
   summarizeChannels,
   unreadCandidatesOf,
   withAssignedPowers,
@@ -68,8 +71,8 @@ export function meta({ loaderData, matches }: Route.MetaArgs) {
   return gamePageMeta(matches, "chat", title);
 }
 
-/** ログビューアーの視点（?pov=）とフィルタ（?hide= と ?hidePowers=）。画面の中だけで使い、loader には関係ない */
-const VIEWER_PARAMS = ["pov", "hide", "hidePowers"];
+/** ログビューアーの視点（?pov=）とフィルタ（?hide= と国の絞り込み）。画面の中だけで使い、loader には関係ない */
+const VIEWER_PARAMS = ["pov", "hide", ...POWER_FILTER_PARAMS];
 
 /** 視点とフィルタを変えただけなら、データを取り直さない */
 export function shouldRevalidate({
@@ -370,12 +373,14 @@ const ChatLogViewer = ({
   const hidden = useMemo(() => parseHidden(hiddenParam), [hiddenParam]);
   // 国ごとの表示（開戦前夜と感想戦は国で発言しないので使わない）
   const powersFilterEnabled = !data.openOnly;
-  const hiddenPowersParam = powersFilterEnabled
-    ? searchParams.get("hidePowers")
-    : null;
-  const hiddenPowers = useMemo(
-    () => parseHiddenPowers(hiddenPowersParam),
-    [hiddenPowersParam],
+  const powerFilterKey = POWER_FILTER_PARAMS.map((k) =>
+    searchParams.get(k),
+  ).join("|");
+  const powerFilter = useMemo(
+    () =>
+      powersFilterEnabled ? parsePowerFilter(searchParams) : NO_POWER_FILTER,
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 国の絞り込みのクエリが変わったときだけ読み直す
+    [powersFilterEnabled, powerFilterKey],
   );
   // 視点を選んでいれば、密談をその国の「自国の密談」と「他国間の密談」に分ける
   const categories: LogCategory[] = filterCategoriesFor(
@@ -387,27 +392,31 @@ const ChatLogViewer = ({
     pov,
   );
 
-  const updateParam = (key: string, value: string | null) =>
+  const updateParams = (values: Record<string, string | null>) =>
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
-        if (value == null) next.delete(key);
-        else next.set(key, value);
+        for (const [key, value] of Object.entries(values)) {
+          if (value == null) next.delete(key);
+          else next.set(key, value);
+        }
         return next;
       },
       { replace: true, preventScrollReset: true },
     );
+  const updateParam = (key: string, value: string | null) =>
+    updateParams({ [key]: value });
 
   const visible = filterLog(messages, {
     pov,
     self: pov,
     hidden,
-    hiddenPowers,
+    powerFilter,
   });
   const narrowed =
     pov != null ||
     categories.some((c) => hidden.has(c)) ||
-    hiddenPowers.size > 0;
+    isPowerFiltering(powerFilter);
 
   return (
     <>
@@ -422,10 +431,10 @@ const ChatLogViewer = ({
           updateParam("pov", p === data.defaultPov ? null : (p ?? POV_NONE))
         }
         onHiddenChange={(h) => updateParam("hide", serializeHidden(h))}
-        hiddenPowers={hiddenPowers}
-        onHiddenPowersChange={
+        powerFilter={powerFilter}
+        onPowerFilterChange={
           powersFilterEnabled
-            ? (h) => updateParam("hidePowers", serializeHiddenPowers(h))
+            ? (f) => updateParams(powerFilterParams(f))
             : undefined
         }
         actions={

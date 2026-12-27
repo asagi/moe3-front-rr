@@ -2,9 +2,12 @@ import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import {
   type LogCategory,
   LOG_CATEGORIES,
-  logCategoryLabel,
+  NO_POWER_FILTER,
+  type PowerFilter,
+  type PowerFilterMode,
   SENDER_FILTER_KEYS,
-  type SenderFilterKey,
+  isPowerFiltering,
+  logCategoryLabel,
 } from "~/lib/chat";
 import { PowerImage } from "~/components/power-image/PowerImage";
 import {
@@ -29,10 +32,10 @@ export interface ChatLogToolbarProps {
   /** 視点を変えたとき。指定しなければ視点変更のボタンを出さない（オープンチャンネル） */
   onPovChange?: (pov: PowerCode | null) => void;
   onHiddenChange: (hidden: Set<LogCategory>) => void;
-  /** 出さない国（発言者の国で隠す） */
-  hiddenPowers?: ReadonlySet<SenderFilterKey>;
-  /** 国の表示・非表示を変えたとき。指定しなければフィルタに国の項目を出さない（開戦前夜・感想戦） */
-  onHiddenPowersChange?: (hidden: Set<SenderFilterKey>) => void;
+  /** 国での絞り込み（OR: 外した国が発言者の発言を隠す / AND: 選んだ国が全員関わる発言だけを出す） */
+  powerFilter?: PowerFilter;
+  /** 国での絞り込みを変えたとき。指定しなければフィルタに国の項目を出さない（開戦前夜・感想戦） */
+  onPowerFilterChange?: (filter: PowerFilter) => void;
   /**
    * bar: 卓ヘッダの下に固定するバーとして出す（ログビューアー）。
    * inline: ボタンだけを出す（チャンネル画面の見出しのバーの右端に置く）
@@ -53,8 +56,8 @@ export const ChatLogToolbar = ({
   categories,
   onPovChange,
   onHiddenChange,
-  hiddenPowers,
-  onHiddenPowersChange,
+  powerFilter = NO_POWER_FILTER,
+  onPowerFilterChange,
   variant = "bar",
   actions,
   children,
@@ -83,7 +86,7 @@ export const ChatLogToolbar = ({
   const activePov = povEnabled ? pov : null;
   const filtering =
     categories.some((c) => hidden.has(c)) ||
-    (onHiddenPowersChange != null && (hiddenPowers?.size ?? 0) > 0);
+    (onPowerFilterChange != null && isPowerFiltering(powerFilter));
   const toggle = (menu: "pov" | "filter") =>
     setOpen((v) => (v === menu ? null : menu));
 
@@ -201,26 +204,14 @@ export const ChatLogToolbar = ({
               </label>
             ),
           )}
-          {onHiddenPowersChange && (
+          {onPowerFilterChange && (
             <>
               <hr className={styles.menuDivider} />
-              <div className={styles.menuGrid}>
-                {SENDER_FILTER_KEYS.map((key) => (
-                  <label key={key} className={styles.menuItem}>
-                    <input
-                      type="checkbox"
-                      checked={!hiddenPowers?.has(key)}
-                      onChange={(e) => {
-                        const next = new Set(hiddenPowers);
-                        if (e.target.checked) next.delete(key);
-                        else next.add(key);
-                        onHiddenPowersChange(next);
-                      }}
-                    />
-                    {key === "admin" ? "管理人" : POWER_LABELS[key]}
-                  </label>
-                ))}
-              </div>
+              <PowerFilterMenu
+                filter={powerFilter}
+                name={`${panelId}-power-mode`}
+                onChange={onPowerFilterChange}
+              />
             </>
           )}
         </div>
@@ -234,6 +225,92 @@ export const ChatLogToolbar = ({
       {toolbar}
       {children}
     </div>
+  );
+};
+
+/** 絞り込み方のラジオボタンの項目 */
+const POWER_FILTER_MODES: { value: PowerFilterMode; label: string }[] = [
+  { value: "or", label: "どれかの国（OR）" },
+  { value: "and", label: "すべての国（AND）" },
+];
+
+/**
+ * フィルタの国の項目。
+ * OR はチェックした国のどれかが発言者の発言を出し（最初は全部チェック）、
+ * AND はチェックした国が全員関わる（発言者か宛先の）発言だけを出す（最初は全部外す）
+ */
+const PowerFilterMenu = ({
+  filter,
+  name,
+  onChange,
+}: {
+  filter: PowerFilter;
+  name: string;
+  onChange: (filter: PowerFilter) => void;
+}) => {
+  const and = filter.mode === "and";
+  return (
+    <>
+      <div
+        className={styles.menuModes}
+        role="radiogroup"
+        aria-label="国の絞り込み方"
+      >
+        {POWER_FILTER_MODES.map((m) => (
+          <label key={m.value} className={styles.menuMode}>
+            <input
+              type="radio"
+              name={name}
+              checked={filter.mode === m.value}
+              // 切り替えたら選び直す（OR は全部チェック、AND は全部外した状態から）
+              onChange={() => onChange({ ...NO_POWER_FILTER, mode: m.value })}
+            />
+            {m.label}
+          </label>
+        ))}
+      </div>
+      {and && (
+        <p className={styles.menuNote}>
+          選んだ国が全員関わる発言（発言者か宛先）だけを出します
+        </p>
+      )}
+      <div className={styles.menuGrid}>
+        {SENDER_FILTER_KEYS.map((key) => {
+          // 管理人は密談の宛先にならないので、AND では選べない
+          const disabled = and && key === "admin";
+          const checked = and
+            ? key !== "admin" && filter.included.has(key)
+            : !filter.hidden.has(key);
+          return (
+            <label
+              key={key}
+              className={`${styles.menuItem} ${disabled ? styles.menuItemDisabled : ""}`}
+            >
+              <input
+                type="checkbox"
+                checked={checked}
+                disabled={disabled}
+                onChange={(e) => {
+                  if (and) {
+                    if (key === "admin") return;
+                    const next = new Set(filter.included);
+                    if (e.target.checked) next.add(key);
+                    else next.delete(key);
+                    onChange({ ...filter, included: next });
+                  } else {
+                    const next = new Set(filter.hidden);
+                    if (e.target.checked) next.delete(key);
+                    else next.add(key);
+                    onChange({ ...filter, hidden: next });
+                  }
+                }}
+              />
+              {key === "admin" ? "管理人" : POWER_LABELS[key]}
+            </label>
+          );
+        })}
+      </div>
+    </>
   );
 };
 
