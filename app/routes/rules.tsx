@@ -420,8 +420,8 @@ export default function Rules() {
         <Topic title="DATC とは">
           <li>
             DATC（Diplomacy Adjudicator Test
-            Cases）は、命令の解決が正しいかを確かめるためのテスト集です。Lucas B.
-            Kruijswijk 氏がまとめています。
+            Cases）は、命令の解決が正しいかを確かめるためのテスト集です。Lucas
+            B. Kruijswijk 氏がまとめています。
           </li>
           <li>
             命令の組み合わせと、その解決の結果が 176
@@ -431,9 +431,9 @@ export default function Rules() {
             遊ぶ前に読む必要はありません。込み入った場面の結果を確かめたいときに使ってください。
           </li>
         </Topic>
-        <Topic title="このサイトの判定">
+        <Topic title="Diplomacy MOE の判定">
           <li>
-            このサイトの判定プログラムは、DATC v3.4 の 176 件のうち 157
+            Diplomacy MOE の判定プログラムは、DATC v3.4 の 176 件のうち 157
             件でテストし、DATC が推奨する結果になることを確かめています。
           </li>
           <li>
@@ -604,9 +604,7 @@ const DatcLink = ({
   section?: string;
   children: ReactNode;
 }) => (
-  <NewTabLink
-    href={`/docs/DATC_v3_4.html${section ? `#${section}` : ""}`}
-  >
+  <NewTabLink href={`/docs/DATC_v3_4.html${section ? `#${section}` : ""}`}>
     {children}
   </NewTabLink>
 );
