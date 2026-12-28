@@ -416,6 +416,70 @@ export default function Rules() {
         </Topic>
       </GuideCard>
 
+      <GuideCard id="rules-datc" title="判定の細かい決まり（DATC）">
+        <Topic title="DATC とは">
+          <li>
+            DATC（Diplomacy Adjudicator Test
+            Cases）は、命令の解決が正しいかを確かめるためのテスト集です。Lucas B.
+            Kruijswijk 氏がまとめています。
+          </li>
+          <li>
+            命令の組み合わせと、その解決の結果が 176
+            件載っています。ルールブックだけでは解釈が分かれる点も整理されています。
+          </li>
+          <li>
+            遊ぶ前に読む必要はありません。込み入った場面の結果を確かめたいときに使ってください。
+          </li>
+        </Topic>
+        <Topic title="このサイトの判定">
+          <li>
+            このサイトの判定プログラムは、DATC v3.4 の 176 件のうち 157
+            件でテストし、DATC が推奨する結果になることを確かめています。
+          </li>
+          <li>
+            残りの 19
+            件は、書き間違えた命令の救済や、撤退フェイズでは出せない命令などの例なので、テストの対象にしていません。
+          </li>
+        </Topic>
+        <Topic title="解釈が分かれる点の扱い">
+          <li>
+            輸送のパラドックスは、Szykman ルールで裁定します（
+            <DatcLink section="4.A.2">4.A.2</DatcLink>
+            ）。具体的には、海路移動する陸軍の攻撃が、その輸送自体の成否を左右して結果が決まらないとき、輸送を失敗とし、陸軍は元の地域にとどまります。陸軍の行き先での支援のカットも起きません。
+          </li>
+          <li>
+            輸送の経路がいくつかあるときは、1
+            つでも残っていれば海路移動できます（
+            <DatcLink section="4.A.1">4.A.1</DatcLink>）。
+          </li>
+          <li>
+            隣の地域への海路移動は、輸送が失敗しても、陸路の移動には切り替わりません（
+            <DatcLink section="4.A.3">4.A.3</DatcLink>）。
+          </li>
+          <li>
+            隣の地域から海路移動で攻めてきたユニットに撃退されたときは、そのユニットが元いた地域へも退けます（
+            <DatcLink section="4.A.5">4.A.5</DatcLink>）。
+          </li>
+          <li>
+            調整フェイズで解体するユニットの指定が足りないときは、自国の補給都市から遠いユニットから解体されます（
+            <DatcLink section="4.D.8">4.D.8</DatcLink>）。
+          </li>
+        </Topic>
+        <Topic title="原文を読む">
+          <li>
+            <DatcLink>DATC v3.4（英語）</DatcLink>
+            ：例は 6 章、解釈が分かれる点は 4 章にあります。
+          </li>
+          <li>
+            配布元の{" "}
+            <NewTabLink href="https://boardgamegeek.com/filepage/274846/datc-diplomacy-adjudicator-test-cases">
+              BoardGameGeek
+            </NewTabLink>{" "}
+            で入手するにはログインが必要なため、同じファイルをこのサイトにも置いています。最新版は配布元で確かめてください。
+          </li>
+        </Topic>
+      </GuideCard>
+
       <p className="flex justify-center gap-4 pb-4 text-xs">
         <Link
           to="/guide"
@@ -445,6 +509,7 @@ const CONTENTS = [
   ["rules-retreat", "撤退フェイズ"],
   ["rules-adjust", "調整フェイズ"],
   ["rules-end", "勝利と滅亡"],
+  ["rules-datc", "判定の細かい決まり（DATC）"],
 ] as const;
 
 /** 初期配置（国・陸軍・海軍）。地域名は地図のデータ（boardDefaults.json）の名前に合わせる */
@@ -507,4 +572,41 @@ const TextLink = ({ to, children }: { to: string; children: ReactNode }) => (
   >
     {children}
   </Link>
+);
+
+/** 新しいタブで開くリンク（サイトの外のページと、public/ に置いた文書） */
+const NewTabLink = ({
+  href,
+  children,
+}: {
+  href: string;
+  children: ReactNode;
+}) => (
+  <a
+    href={href}
+    target="_blank"
+    rel="noopener noreferrer"
+    className="font-semibold text-brand underline underline-offset-2"
+  >
+    {children}
+  </a>
+);
+
+/**
+ * DATC の原文へのリンク。原文は配布元のファイルを変更せずに置いている（コピーはライセンスで認められている）。
+ * 版を上げるときは、サーバーの DATC のテストと、解説の件数も合わせる
+ */
+const DatcLink = ({
+  section,
+  children,
+}: {
+  /** 開く節の番号（"4.A.2" など）。省略すると先頭 */
+  section?: string;
+  children: ReactNode;
+}) => (
+  <NewTabLink
+    href={`/docs/DATC_v3_4.html${section ? `#${section}` : ""}`}
+  >
+    {children}
+  </NewTabLink>
 );
